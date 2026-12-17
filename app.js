@@ -5,6 +5,39 @@ const CATEGORIES = {
   income: ['薪水','薪資收入','獎金','投資收入','兼職收入','退款','其他收入'],
   expense: ['餐飲費','買菜費','家庭用品','文具與畫具','交通費','門票','餐飲','交通','居住','日用品','購物','娛樂','醫療','教育','旅遊','帳單','其他支出']
 };
+const DAILY_VERSES = [
+  {text:'耶和華是我的牧者，我必不致缺乏。',ref:'詩篇 23:1'},
+  {text:'你要專心仰賴耶和華，不可倚靠自己的聰明。',ref:'箴言 3:5'},
+  {text:'在你一切所行的事上都要認定他，他必指引你的路。',ref:'箴言 3:6'},
+  {text:'你的話是我腳前的燈，是我路上的光。',ref:'詩篇 119:105'},
+  {text:'你們要休息，要知道我是上帝。',ref:'詩篇 46:10'},
+  {text:'你要把你的重擔卸給耶和華，他必撫養你。',ref:'詩篇 55:22'},
+  {text:'耶和華是我的亮光，是我的拯救，我還怕誰呢？',ref:'詩篇 27:1'},
+  {text:'凡仰望他的，便有光榮；他們的臉必不蒙羞。',ref:'詩篇 34:5'},
+  {text:'你們要嘗嘗主恩的滋味，便知道他是美善。',ref:'詩篇 34:8'},
+  {text:'當將你的事交託耶和華，並倚靠他，他就必成全。',ref:'詩篇 37:5'},
+  {text:'上帝是我們的避難所，是我們的力量。',ref:'詩篇 46:1'},
+  {text:'我心裡多憂多疑，你安慰我，就使我歡樂。',ref:'詩篇 94:19'},
+  {text:'你要以恩典為年歲的冠冕；你的路徑都滴下脂油。',ref:'詩篇 65:11'},
+  {text:'喜樂的心乃是良藥。',ref:'箴言 17:22'},
+  {text:'你所做的，要交託耶和華，你所謀的，就必成立。',ref:'箴言 16:3'},
+  {text:'你不要害怕，因為我與你同在。',ref:'以賽亞書 41:10'},
+  {text:'我必堅固你，我必幫助你。',ref:'以賽亞書 41:10'},
+  {text:'那等候耶和華的必重新得力。',ref:'以賽亞書 40:31'},
+  {text:'你們要先求他的國和他的義。',ref:'馬太福音 6:33'},
+  {text:'不要為明天憂慮，因為明天自有明天的憂慮。',ref:'馬太福音 6:34'},
+  {text:'凡勞苦擔重擔的人可以到我這裡來，我就使你們得安息。',ref:'馬太福音 11:28'},
+  {text:'在人所不能的事，在上帝凡都能。',ref:'路加福音 18:27'},
+  {text:'我留下平安給你們；我將我的平安賜給你們。',ref:'約翰福音 14:27'},
+  {text:'你們要彼此相愛，像我愛你們一樣。',ref:'約翰福音 15:12'},
+  {text:'我們曉得萬事都互相效力，叫愛上帝的人得益處。',ref:'羅馬書 8:28'},
+  {text:'在指望中要喜樂，在患難中要忍耐，禱告要恆切。',ref:'羅馬書 12:12'},
+  {text:'應當一無掛慮，只要凡事藉著禱告、祈求，和感謝。',ref:'腓立比書 4:6'},
+  {text:'我靠著那加給我力量的，凡事都能做。',ref:'腓立比書 4:13'},
+  {text:'我的上帝必使你們一切所需用的都充足。',ref:'腓立比書 4:19'},
+  {text:'要常常喜樂，不住地禱告，凡事謝恩。',ref:'帖撒羅尼迦前書 5:16-18'},
+  {text:'你們要將一切的憂慮卸給上帝，因為他顧念你們。',ref:'彼得前書 5:7'}
+];
 const PALETTE = ['#64866b','#b77a5e','#a99a62','#466451','#9ab09a','#d0a17e','#728c83','#c4b88e','#7d997f','#d9c5a4'];
 const $ = (id) => document.getElementById(id);
 let state = loadState();
@@ -41,12 +74,25 @@ function cumulativeSavings(ym){return aggregateByMonth(ym).reduce((sum,m)=>sum+m
 function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function setMonthInputs(){const m=currentMonth();$('overviewMonth').value=m;$('analysisMonth').value=m;}
+function renderDailyVerse(){
+  const [year,month,day]=todayISO().split('-').map(Number);
+  const dayNumber=Math.floor((Date.UTC(year,month-1,day)-Date.UTC(year,0,1))/86400000);
+  const verse=DAILY_VERSES[(dayNumber)%DAILY_VERSES.length];
+  $('pageTitle').textContent=verse.text;
+  $('dailyVerseReference').textContent='— '+verse.ref+'｜聖經和合本';
+  $('dailyVerseReference').hidden=false;
+}
 function setView(view){
   document.querySelectorAll('.view-section').forEach(el=>el.classList.remove('active'));
   $(`${view}View`).classList.add('active');
   document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
-  $('pageTitle').textContent={overview:'今天，也好好生活。',records:'把日常，好好記下來。',analysis:'看見每一分努力。'}[view];
-  if(view==='records')renderRecords(); if(view==='analysis')renderAnalysis();
+  if(view==='overview')renderDailyVerse();
+  else{
+    $('pageTitle').textContent={records:'把日常，好好記下來。',analysis:'看見每一分努力。'}[view];
+    $('dailyVerseReference').hidden=true;
+  }
+  if(view==='records')renderRecords();
+  if(view==='analysis')renderAnalysis();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderOverview(){
@@ -250,9 +296,9 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=9',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=10',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
-function init(){setMonthInputs();$('quickDate').value=todayISO();updateQuickCategoryOptions();const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).toUpperCase();bindEvents();refreshAll();registerServiceWorker();}
+function init(){setMonthInputs();$('quickDate').value=todayISO();updateQuickCategoryOptions();const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).toUpperCase();renderDailyVerse();bindEvents();refreshAll();registerServiceWorker();}
 init();
