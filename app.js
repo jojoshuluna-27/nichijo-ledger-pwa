@@ -1,0 +1,128 @@
+'use strict';
+const STORAGE_KEY = 'nichijo-ledger-v1';
+const DEFAULT_GOAL = 100000;
+const CATEGORIES = {
+  income: ['薪資收入','獎金','投資收入','兼職收入','退款','其他收入'],
+  expense: ['餐飲','交通','居住','日用品','購物','娛樂','醫療','教育','旅遊','帳單','其他支出']
+};
+const PALETTE = ['#829477','#d0a079','#c99a42','#9d806c','#a9b9a0','#b77e6b','#8f9eaa','#d2b8a0','#a28baf','#d1ad68'];
+const $ = (id) => document.getElementById(id);
+let state = loadState();
+let installPrompt = null;
+let toastTimer = null;
+
+function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function currentMonth(){ return todayISO().slice(0,7); }
+function monthLabel(ym){ const [y,m]=ym.split('-').map(Number); return `${y} 年 ${m} 月`; }
+function money(n){ return new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2,minimumFractionDigits:0}).format(Number(n)||0); }
+function signedMoney(n){ return `${n<0?'-':''}$${money(Math.abs(n))}`; }
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return {goal:DEFAULT_GOAL,records:[]};
+    const parsed = JSON.parse(raw);
+    return {goal: Number(parsed.goal)>0?Number(parsed.goal):DEFAULT_GOAL, records:Array.isArray(parsed.records)?parsed.records.filter(validRecord):[]};
+  } catch(e){ return {goal:DEFAULT_GOAL,records:[]}; }
+}
+function validRecord(r){ return r && typeof r.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && ['income','expense'].includes(r.type) && typeof r.item==='string' && typeof r.category==='string' && Number.isFinite(Number(r.amount)) && Number(r.amount)>0; }
+function saveState(){ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){showToast('儲存空間不足，請先匯出備份。');} }
+function recordsForMonth(ym){return state.records.filter(r=>r.date.slice(0,7)===ym);}
+function totals(records){return records.reduce((a,r)=>{a[r.type]+=Number(r.amount);return a;},{income:0,expense:0});}
+function aggregateByMonth(ym){
+  const all = state.records.filter(r=>r.date.slice(0,7)<=ym);
+  const map = new Map();
+  all.forEach(r=>{const m=r.date.slice(0,7);if(!map.has(m))map.set(m,{income:0,expense:0});map.get(m)[r.type]+=Number(r.amount);});
+  return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,v])=>({...v,month,balance:v.income-v.expense}));
+}
+function monthWindow(endMonth,count=6){const [y,m]=endMonth.split('-').map(Number);const end=new Date(y,m-1,1);const out=[];for(let i=count-1;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1);out.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);}return out;}
+function monthlyStats(ym){const t=totals(recordsForMonth(ym));return {...t,balance:t.income-t.expense};}
+function cumulativeSavings(ym){return aggregateByMonth(ym).reduce((sum,m)=>sum+m.balance,0);}
+function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setMonthInputs(){const m=currentMonth();$('overviewMonth').value=m;$('analysisMonth').value=m;}
+function setView(view){
+  document.querySelectorAll('.view-section').forEach(el=>el.classList.remove('active'));
+  $(`${view}View`).classList.add('active');
+  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
+  $('pageTitle').textContent={overview:'今天，也好好生活。',records:'把日常，好好記下來。',analysis:'看見每一分努力。'}[view];
+  if(view==='records')renderRecords(); if(view==='analysis')renderAnalysis();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderOverview(){
+  const ym=$('overviewMonth').value||currentMonth(); const t=monthlyStats(ym); const saved=cumulativeSavings(ym); const goal=state.goal||DEFAULT_GOAL; const pct=saved/goal*100; const shownPct=Math.max(0,pct);
+  $('monthIncome').textContent=`$${money(t.income)}`;$('monthExpense').textContent=`$${money(t.expense)}`;$('monthBalance').textContent=signedMoney(t.balance);
+  $('monthBalance').style.color=t.balance<0?'#b77e6b':'#49392f';$('balanceCaption').textContent=t.balance<0?'這個月支出比收入多一些':'收入扣除支出後的餘額';
+  $('savedAmount').textContent=signedMoney(saved);$('goalAmount').textContent=`$${money(goal)}`;$('goalPercent').textContent=`${Math.max(0,pct).toFixed(1).replace(/\.0$/,'')}% 已達成`;$('goalRemaining').textContent=saved>=goal?`已超過目標 ${signedMoney(saved-goal)}`:`距離目標還有 $${money(Math.max(0,goal-saved))}`;
+  $('goalProgressFill').style.width=`${Math.min(100,shownPct)}%`;$('goalProgress').setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,pct))));
+  renderBarChart($('sixMonthChart'),ym,'income-expense');renderSavingsChart($('savingsChart'),ym);
+  $('incomePieMonth').textContent=monthLabel(ym);$('expensePieMonth').textContent=monthLabel(ym);
+  renderPie($('incomePie'),recordsForMonth(ym).filter(r=>r.type==='income'),'收入');renderPie($('expensePie'),recordsForMonth(ym).filter(r=>r.type==='expense'),'支出');
+}
+function svgText(x,y,text,attrs=''){return `<text x="${x}" y="${y}" ${attrs}>${escapeHTML(text)}</text>`;}
+function renderBarChart(container,endMonth,mode){
+  const months=monthWindow(endMonth,6);const data=months.map(m=>{const t=monthlyStats(m);return {...t,month:m};});const max=Math.max(1,...data.flatMap(d=>[d.income,d.expense]));const w=620,h=214,left=43,right=12,top=12,bottom=31,plotH=h-top-bottom,plotW=w-left-right;const ticks=4;
+  let s=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="近六個月收入與支出長條圖">`;
+  for(let i=0;i<=ticks;i++){const val=max*i/ticks,y=top+plotH-(plotH*i/ticks);s+=`<line x1="${left}" y1="${y}" x2="${w-right}" y2="${y}" stroke="#eee7dd" stroke-width="1"/>`;s+=svgText(left-7,y+3,compact(val),`text-anchor="end" fill="#b2a291" font-size="9"`);}
+  const group=plotW/6,bw=Math.min(23,group*.27);
+  data.forEach((d,i)=>{const cx=left+group*(i+.5);const hi=plotH*d.income/max,he=plotH*d.expense/max;s+=`<rect x="${cx-bw-2}" y="${top+plotH-hi}" width="${bw}" height="${hi}" rx="3" fill="#829477"><title>${monthLabel(d.month)} 收入 ${money(d.income)}</title></rect>`;s+=`<rect x="${cx+2}" y="${top+plotH-he}" width="${bw}" height="${he}" rx="3" fill="#d0a079"><title>${monthLabel(d.month)} 支出 ${money(d.expense)}</title></rect>`;s+=svgText(cx,h-9,`${Number(d.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="10"`);});
+  s+='</svg>';container.innerHTML=s;
+}
+function compact(v){if(v>=1000000)return `${(v/1000000).toFixed(1)}M`;if(v>=10000)return `${(v/10000).toFixed(v>=100000?0:1)}萬`;if(v>=1000)return `${(v/1000).toFixed(1)}k`;return String(Math.round(v));}
+function renderSavingsChart(container,endMonth){const months=monthWindow(endMonth,6);let running=0;const monthly=aggregateByMonth(endMonth);const map=new Map(monthly.map(m=>[m.month,m.balance]));const values=months.map(m=>{running+=map.get(m)||0;return {month:m,value:running};});
+  // Include the balance carried into the first visible month for a truthful cumulative line.
+  const first=months[0];const before=aggregateByMonth(first).filter(m=>m.month<first).reduce((s,m)=>s+m.balance,0);let acc=before;const points=values.map(v=>{acc+=map.get(v.month)||0;return {month:v.month,value:acc};});
+  const w=430,h=190,l=42,r=10,t=13,b=29,ph=h-t-b,pw=w-l-r;const vals=points.map(p=>p.value);let min=Math.min(0,...vals),max=Math.max(1,...vals);if(max===min)max=min+1;const pad=(max-min)*.12;min-=pad;max+=pad;
+  const xy=points.map((p,i)=>({x:l+pw*(i/(Math.max(1,points.length-1))),y:t+ph*(1-(p.value-min)/(max-min)),...p}));
+  let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="存款累積折線圖">`;
+  [0,.5,1].forEach(f=>{const y=t+ph*f;const val=max-(max-min)*f;svg+=`<line x1="${l}" y1="${y}" x2="${w-r}" y2="${y}" stroke="#eee7dd"/>`;svg+=svgText(l-6,y+3,compact(val),`text-anchor="end" fill="#b2a291" font-size="9"`);});
+  if(xy.length){const line=xy.map(p=>`${p.x},${p.y}`).join(' ');const area=`${l},${t+ph} ${line} ${w-r},${t+ph}`;svg+=`<polygon points="${area}" fill="#9aaa82" opacity=".13"/><polyline points="${line}" fill="none" stroke="#788d6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;xy.forEach(p=>{svg+=`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#fffdf8" stroke="#788d6c" stroke-width="2"><title>${monthLabel(p.month)}：${signedMoney(p.value)}</title></circle>`;svg+=svgText(p.x,h-8,`${Number(p.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="9"`);});}
+  svg+='</svg>';container.innerHTML=svg;
+}
+function renderBalanceChart(container,endMonth){const months=monthWindow(endMonth,6);const data=months.map(m=>({...monthlyStats(m),month:m}));const max=Math.max(1,...data.map(d=>Math.abs(d.balance)));const w=430,h=190,l=43,r=10,t=13,b=29,ph=h-t-b,pw=w-l-r,zero=t+ph/2;let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="每月結餘長條圖"><line x1="${l}" y1="${zero}" x2="${w-r}" y2="${zero}" stroke="#dcd1c4"/>`;
+  data.forEach((d,i)=>{const x=l+pw*(i+.5)/6-13;const bh=Math.abs(d.balance)/max*(ph*.42);const y=d.balance>=0?zero-bh:zero;svg+=`<rect x="${x}" y="${y}" width="26" height="${Math.max(1,bh)}" rx="3" fill="${d.balance>=0?'#829477':'#d0a079'}"><title>${monthLabel(d.month)} 結餘 ${signedMoney(d.balance)}</title></rect>`;svg+=svgText(x+13,h-8,`${Number(d.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="9"`);});svg+='</svg>';container.innerHTML=svg;}
+function renderPie(container,records,label){const by=new Map();records.forEach(r=>by.set(r.category,(by.get(r.category)||0)+Number(r.amount)));const rows=[...by.entries()].sort((a,b)=>b[1]-a[1]);const total=rows.reduce((s,r)=>s+r[1],0);if(!total){container.innerHTML=`<div class="empty-chart">本月尚無${label}紀錄。</div>`;return;}
+  const radius=52,cx=60,cy=60,circ=2*Math.PI*radius;let offset=0;let circles='';rows.forEach((r,i)=>{const dash=r[1]/total*circ;circles+=`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="15" stroke-dasharray="${dash} ${circ-dash}" stroke-dashoffset="${-offset}"/>`;offset+=dash;});
+  const visible=rows.slice(0,6);const extra=rows.length-visible.length;let legends=visible.map((r,i)=>`<div class="legend-row"><div class="legend-name"><i style="background:${PALETTE[i%PALETTE.length]}"></i><span title="${escapeHTML(r[0])}">${escapeHTML(r[0])}</span></div><span class="legend-value">${(r[1]/total*100).toFixed(1)}%</span></div>`).join('');if(extra)legends+=`<div class="legend-row"><div class="legend-name"><i style="background:#cfc5b8"></i><span>其他 ${extra} 類</span></div><span class="legend-value">${(rows.slice(6).reduce((s,r)=>s+r[1],0)/total*100).toFixed(1)}%</span></div>`;
+  container.innerHTML=`<div class="donut-wrap"><svg viewBox="0 0 120 120" role="img" aria-label="${label}分類圓餅圖">${circles}<circle cx="60" cy="60" r="41" fill="#fffdf8"/></svg><div class="donut-center"><strong>$${compact(total)}</strong><small>總${label}</small></div></div><div class="pie-legend">${legends}</div>`;
+}
+function renderAnalysis(){const ym=$('analysisMonth').value||currentMonth();const t=monthlyStats(ym);const saved=cumulativeSavings(ym);const rate=saved/state.goal*100;const kpis=[['本月收入',`$${money(t.income)}`,'收入總額'],['本月支出',`$${money(t.expense)}`,'支出總額'],['本月結餘',signedMoney(t.balance),'收入 − 支出'],['累計存款',signedMoney(saved),`${Math.max(0,rate).toFixed(1)}% 目標達成`]];$('analysisKpis').innerHTML=kpis.map((k,i)=>`<div class="analysis-kpi"><span>${k[0]}</span><strong style="color:${i===1?'#b77e6b':i===3?'#71866a':'#49392f'}">${k[1]}</strong><small>${k[2]}</small></div>`).join('');renderBarChart($('analysisSixMonthChart'),ym,'income-expense');renderBalanceChart($('balanceChart'),ym);renderPie($('analysisIncomePie'),recordsForMonth(ym).filter(r=>r.type==='income'),'收入');renderPie($('analysisExpensePie'),recordsForMonth(ym).filter(r=>r.type==='expense'),'支出');}
+function allCategories(){return [...new Set(state.records.map(r=>r.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));}
+function renderCategoryFilters(){const sel=$('categoryFilter');const current=sel.value||'all';sel.innerHTML='<option value="all">全部類別</option>'+allCategories().map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');if([...sel.options].some(o=>o.value===current))sel.value=current;}
+function filteredRecords(){const kw=$('keywordFilter').value.trim().toLocaleLowerCase();const type=$('typeFilter').value;const cat=$('categoryFilter').value;const from=$('startDateFilter').value;const to=$('endDateFilter').value;return state.records.filter(r=>(!kw||r.item.toLocaleLowerCase().includes(kw)||r.category.toLocaleLowerCase().includes(kw))&&(type==='all'||r.type===type)&&(cat==='all'||r.category===cat)&&(!from||r.date>=from)&&(!to||r.date<=to)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);}
+function renderRecords(){renderCategoryFilters();const rows=filteredRecords();$('filterCount').textContent=`共 ${rows.length} 筆紀錄`;const list=$('recordsList');$('recordsEmpty').hidden=rows.length!==0;list.innerHTML=rows.map(r=>{const d=new Date(`${r.date}T12:00:00`);const mm=String(d.getMonth()+1).padStart(2,'0');const dd=String(d.getDate()).padStart(2,'0');const day=['日','一','二','三','四','五','六'][d.getDay()];return `<article class="record-row"><div class="record-date"><strong>${dd}</strong><small>${mm}月・${day}</small></div><div class="record-description"><strong>${escapeHTML(r.item)}</strong><small>${escapeHTML(r.category)}　·　${r.date}</small></div><strong class="record-amount ${r.type}">${r.type==='income'?'+':'−'}$${money(r.amount)}</strong><div class="record-controls"><button class="tiny-action" data-edit="${r.id}" aria-label="編輯 ${escapeHTML(r.item)}" title="編輯">✎</button><button class="tiny-action" data-delete="${r.id}" aria-label="刪除 ${escapeHTML(r.item)}" title="刪除">×</button></div></article>`;}).join('');}
+function updateCategorySuggestions(){const type=$('recordType').value;const input=$('categorySuggestions');input.innerHTML=CATEGORIES[type].map(c=>`<option value="${escapeHTML(c)}"></option>`).join('');}
+function setRecordType(type){$('recordType').value=type;document.querySelectorAll('.type-option').forEach(b=>b.classList.toggle('selected',b.dataset.type===type));updateCategorySuggestions();}
+function openTransaction(record=null){$('transactionForm').reset();$('recordId').value=record?.id||'';$('recordDate').value=record?.date||todayISO();$('recordItem').value=record?.item||'';$('recordCategory').value=record?.category||'';$('recordAmount').value=record?.amount||'';setRecordType(record?.type||'expense');$('transactionModalTitle').textContent=record?'編輯紀錄':'新增一筆紀錄';$('saveRecordBtn').textContent=record?'儲存變更':'儲存紀錄';$('transactionModal').hidden=false;setTimeout(()=>$('recordItem').focus(),80);}
+function closeModal(id){$(id).hidden=true;}
+function saveTransaction(e){e.preventDefault();const id=$('recordId').value;const item={id:id||`r_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,date:$('recordDate').value,type:$('recordType').value,item:$('recordItem').value.trim(),category:$('recordCategory').value.trim(),amount:Number($('recordAmount').value),createdAt:Date.now()};if(!validRecord(item)){showToast('請確認日期、項目、類別與金額是否填寫正確。');return;}if(id){const i=state.records.findIndex(r=>r.id===id);if(i>=0)state.records[i]=item;}else state.records.push(item);saveState();closeModal('transactionModal');refreshAll();showToast(id?'紀錄已更新。':'已新增一筆紀錄。');}
+function deleteRecord(id){const r=state.records.find(x=>x.id===id);if(!r)return;if(!confirm(`確定刪除「${r.item}」這筆紀錄嗎？`))return;state.records=state.records.filter(x=>x.id!==id);saveState();refreshAll();showToast('紀錄已刪除。');}
+function refreshAll(){renderOverview();renderRecords();if($('analysisView').classList.contains('active'))renderAnalysis();}
+function editGoal(){ $('goalInput').value=state.goal;$('goalModal').hidden=false;setTimeout(()=>$('goalInput').focus(),80); }
+function saveGoal(e){e.preventDefault();const n=Number($('goalInput').value);if(!Number.isFinite(n)||n<=0){showToast('請輸入大於 0 的目標金額。');return;}state.goal=n;saveState();closeModal('goalModal');refreshAll();showToast('存款目標已更新。');}
+function csvCell(v){const s=String(v??'');return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
+function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportCSV(){const headers=['date','type','item','category','amount'];const lines=[headers.join(','),...state.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>headers.map(h=>csvCell(r[h])).join(','))];download(`日常帳_紀錄_${todayISO()}.csv`,'\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');showToast('CSV 已匯出。');}
+function exportJSON(){download(`日常帳_備份_${todayISO()}.json`,JSON.stringify({app:'日常帳',version:1,exportedAt:new Date().toISOString(),goal:state.goal,records:state.records},null,2),'application/json');showToast('備份檔已匯出。');}
+function parseCSV(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"'){quoted=false;}else field+=c;}else if(c==='"'){quoted=true;}else if(c===','){row.push(field);field='';}else if(c==='\n'){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field='';}else field+=c;}if(field.length||row.length){row.push(field.replace(/\r$/,''));rows.push(row);}return rows;}
+function importCSV(text){const rows=parseCSV(text.replace(/^\ufeff/,''));if(rows.length<2)throw new Error('CSV 檔案沒有可匯入的紀錄。');const headers=rows.shift().map(x=>x.trim().toLowerCase());const idx=Object.fromEntries(['date','type','item','category','amount'].map(k=>[k,headers.indexOf(k)]));if(Object.values(idx).some(i=>i<0))throw new Error('CSV 欄位需包含 date、type、item、category、amount。');const fresh=[];rows.forEach(cols=>{const typeRaw=cols[idx.type]?.trim().toLowerCase();const r={id:`r_${Date.now()}_${Math.random().toString(36).slice(2,9)}`,date:cols[idx.date]?.trim(),type:typeRaw==='收入'?'income':typeRaw==='支出'?'expense':typeRaw,item:cols[idx.item]?.trim(),category:cols[idx.category]?.trim(),amount:Number(cols[idx.amount]),createdAt:Date.now()};if(validRecord(r))fresh.push(r);});if(!fresh.length)throw new Error('找不到格式正確的紀錄，請確認日期與收支類型（income／expense）。');state.records.push(...fresh);return fresh.length;}
+function importJSON(text){const data=JSON.parse(text);if(!data||!Array.isArray(data.records))throw new Error('JSON 備份格式不正確。');const valid=data.records.filter(validRecord).map(r=>({...r,id:r.id||`r_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,createdAt:Number(r.createdAt)||Date.now()}));if(!valid.length&&data.records.length)throw new Error('備份中沒有可還原的有效紀錄。');if(!confirm(`即將以備份內容取代目前帳本（${valid.length} 筆紀錄），並套用備份中的存款目標。是否繼續？`))return null;state={goal:Number(data.goal)>0?Number(data.goal):DEFAULT_GOAL,records:valid};return valid.length;}
+async function handleImport(file){try{const text=await file.text();let count;if(file.name.toLowerCase().endsWith('.json')){count=importJSON(text);if(count===null)return;}else{if(!confirm('CSV 匯入會將檔案中的紀錄新增到目前帳本，不會刪除既有紀錄。是否繼續？'))return;count=importCSV(text);}saveState();refreshAll();showToast(`成功匯入 ${count} 筆紀錄。`);}catch(e){showToast(e.message||'匯入失敗，請檢查檔案格式。');}finally{$('importFile').value='';}}
+function bindEvents(){
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  ['quickAddBtn','mobileAddBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openTransaction()));
+  $('editGoalBtn').addEventListener('click',editGoal);$('goalForm').addEventListener('submit',saveGoal);$('transactionForm').addEventListener('submit',saveTransaction);
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
+  document.querySelectorAll('.modal-backdrop').forEach(back=>back.addEventListener('click',e=>{if(e.target===back)back.hidden=true;}));
+  document.querySelectorAll('.type-option').forEach(b=>b.addEventListener('click',()=>setRecordType(b.dataset.type)));
+  $('overviewMonth').addEventListener('change',renderOverview);$('analysisMonth').addEventListener('change',renderAnalysis);
+  ['keywordFilter','typeFilter','categoryFilter','startDateFilter','endDateFilter'].forEach(id=>$(id).addEventListener(id==='keywordFilter'?'input':'change',renderRecords));
+  $('resetFiltersBtn').addEventListener('click',()=>{['keywordFilter','startDateFilter','endDateFilter'].forEach(id=>$(id).value='');$('typeFilter').value='all';$('categoryFilter').value='all';renderRecords();});
+  $('recordsList').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]');const del=e.target.closest('[data-delete]');if(edit){const r=state.records.find(x=>x.id===edit.dataset.edit);if(r)openTransaction(r);}if(del)deleteRecord(del.dataset.delete);});
+  $('exportBtn').addEventListener('click',exportCSV);$('backupBtn').addEventListener('click',exportJSON);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',e=>{if(e.target.files[0])handleImport(e.target.files[0]);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(m=>m.hidden=true);});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false;});
+  $('installBtn').addEventListener('click',async()=>{if(!installPrompt){showToast('可使用瀏覽器選單中的「安裝應用程式」或「加入主畫面」。');return;}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;});
+  window.addEventListener('appinstalled',()=>{showToast('日常帳已安裝完成。');$('installBtn').hidden=true;});
+}
+function init(){setMonthInputs();const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).toUpperCase();bindEvents();refreshAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+init();
