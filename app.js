@@ -250,7 +250,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=7',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=8',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
