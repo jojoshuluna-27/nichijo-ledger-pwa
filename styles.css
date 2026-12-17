@@ -215,3 +215,49 @@ body{background:var(--paper);color:var(--ink)}
   .legend-value strong{font-size:10px}
   .legend-value small{font-size:8px}
 }
+
+
+/* Stronger text contrast across the forest theme */
+:root{
+  --ink:#263B30;
+  --ink-soft:#4F6654;
+  --muted:#687D6B;
+}
+body{color:#263B30}
+.sidebar-label,.eyebrow,.brand small{color:#5C765F}
+.nav-link{color:#526B57}
+.sidebar-note small,.sidebar-bottom{color:#5F765F}
+.button-quiet{color:#4D694F}
+.summary-top,.summary-card small{color:#526A57}
+.goal-copy p,.goal-meta,.goal-footnote,.goal-numbers span{color:#526B55}
+.goal-meta strong,.goal-copy .eyebrow{color:#426747}
+.chart-key,.panel-footnote,.analysis-note{color:#526B57}
+.empty-chart{color:#617564}
+.pie-month,.legend-row{color:#4F6654}
+.legend-value{color:#365440}
+.legend-value small{color:#526B57}
+.section-footnote,.app-footer{color:#526B57}
+.section-subtitle,.month-picker-label{color:#526B57}
+.field>span,.filter-result{color:#526B57}
+.field input::placeholder{color:#687D6B}
+.record-date{color:#3F6547}
+.record-description small{color:#526B57}
+.record-amount.income{color:#416B49}
+.record-amount.expense{color:#8B5843}
+.tiny-action{color:#526B57}
+.analysis-kpi span,.analysis-kpi small{color:#526B57}
+.empty-state p{color:#526B57}
+.type-option{color:#526B57}
+.type-option.selected[data-type="expense"]{color:#8B5843}
+.type-option.selected[data-type="income"]{color:#416B49}
+.amount-input-wrap{color:#526B57}
+.form-hint{color:#526B57}
+.quick-entry-heading p,.quick-entry-footer>span{color:#526B57}
+.quick-type-option{color:#405B46}
+.mobile-nav-link{color:#526B57}
+.daily-verse-reference{color:#466B50}
+.legend-value strong{color:#365440}
+@media(max-width:760px){
+  .eyebrow,.field>span,.pie-month,.chart-key{color:#526B57}
+  .summary-card small,.record-description small,.analysis-kpi small{color:#526B57}
+}
