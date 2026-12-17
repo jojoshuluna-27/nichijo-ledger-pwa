@@ -51,19 +51,54 @@
           <label class="month-picker-label">檢視月份 <input type="month" id="overviewMonth" class="month-input"></label>
         </div>
 
+        <article class="quick-entry-panel">
+          <div class="quick-entry-heading">
+            <div>
+              <span class="eyebrow">QUICK ENTRY</span>
+              <h3>現在就記一筆</h3>
+              <p>選擇收入或支出，填好金額就能儲存。</p>
+            </div>
+            <span class="quick-entry-flower" aria-hidden="true">✿</span>
+          </div>
+          <form id="quickEntryForm">
+            <div class="quick-type-switch" role="group" aria-label="選擇收入或支出">
+              <button type="button" class="quick-type-option is-active expense" data-quick-type="expense" aria-pressed="true">
+                <span class="quick-type-icon" aria-hidden="true">🧾</span><span>記一筆支出</span>
+              </button>
+              <button type="button" class="quick-type-option income" data-quick-type="income" aria-pressed="false">
+                <span class="quick-type-icon" aria-hidden="true">💰</span><span>記一筆收入</span>
+              </button>
+            </div>
+            <div class="quick-entry-grid">
+              <label class="field"><span>日期</span><input type="date" id="quickDate" required></label>
+              <label class="field"><span>金額</span><div class="amount-input-wrap"><span>$</span><input type="number" id="quickAmount" min="0.01" step="0.01" placeholder="請輸入金額" required></div></label>
+              <label class="field"><span>項目</span><input type="text" id="quickItem" maxlength="80" placeholder="例如：午餐、薪水、買菜" required></label>
+              <label class="field"><span>類別</span>
+                <select id="quickCategorySelect" required><option value="">請選擇類別</option></select>
+                <input type="text" id="quickCategoryCustom" maxlength="30" placeholder="輸入自訂類別" hidden>
+                <input type="hidden" id="quickCategory">
+              </label>
+            </div>
+            <div class="quick-entry-footer">
+              <span>✦ 記錄會立即更新總覽與圖表</span>
+              <button type="submit" class="button button-primary quick-save-button"><span aria-hidden="true">＋</span> 儲存這筆紀錄</button>
+            </div>
+          </form>
+        </article>
+
         <div class="summary-grid">
           <article class="summary-card income-card">
-            <div class="summary-top"><span>本月收入</span><span class="summary-symbol">↗</span></div>
+            <div class="summary-top"><span>本月收入</span><span class="summary-symbol summary-icon">💰</span></div>
             <strong class="summary-amount" id="monthIncome">$0</strong>
             <small>每一份努力，都值得珍惜</small>
           </article>
           <article class="summary-card expense-card">
-            <div class="summary-top"><span>本月支出</span><span class="summary-symbol">↘</span></div>
+            <div class="summary-top"><span>本月支出</span><span class="summary-symbol summary-icon">🧾</span></div>
             <strong class="summary-amount" id="monthExpense">$0</strong>
             <small>花在重要的事情上</small>
           </article>
           <article class="summary-card balance-card">
-            <div class="summary-top"><span>本月結餘</span><span class="summary-symbol">✧</span></div>
+            <div class="summary-top"><span>本月結餘</span><span class="summary-symbol summary-icon">⚖️</span></div>
             <strong class="summary-amount" id="monthBalance">$0</strong>
             <small id="balanceCaption">收入扣除支出後的餘額</small>
           </article>
