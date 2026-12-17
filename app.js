@@ -90,9 +90,64 @@ function allCategories(){return [...new Set(state.records.map(r=>r.category).fil
 function renderCategoryFilters(){const sel=$('categoryFilter');const current=sel.value||'all';sel.innerHTML='<option value="all">全部類別</option>'+allCategories().map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');if([...sel.options].some(o=>o.value===current))sel.value=current;}
 function filteredRecords(){const kw=$('keywordFilter').value.trim().toLocaleLowerCase();const type=$('typeFilter').value;const cat=$('categoryFilter').value;const from=$('startDateFilter').value;const to=$('endDateFilter').value;return state.records.filter(r=>(!kw||r.item.toLocaleLowerCase().includes(kw)||r.category.toLocaleLowerCase().includes(kw))&&(type==='all'||r.type===type)&&(cat==='all'||r.category===cat)&&(!from||r.date>=from)&&(!to||r.date<=to)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);}
 function renderRecords(){renderCategoryFilters();const rows=filteredRecords();$('filterCount').textContent=`共 ${rows.length} 筆紀錄`;const list=$('recordsList');$('recordsEmpty').hidden=rows.length!==0;list.innerHTML=rows.map(r=>{const d=new Date(`${r.date}T12:00:00`);const mm=String(d.getMonth()+1).padStart(2,'0');const dd=String(d.getDate()).padStart(2,'0');const day=['日','一','二','三','四','五','六'][d.getDay()];return `<article class="record-row"><div class="record-date"><strong>${dd}</strong><small>${mm}月・${day}</small></div><div class="record-description"><strong>${escapeHTML(r.item)}</strong><small>${escapeHTML(r.category)}　·　${r.date}</small></div><strong class="record-amount ${r.type}">${r.type==='income'?'+':'−'}$${money(r.amount)}</strong><div class="record-controls"><button class="tiny-action" data-edit="${r.id}" aria-label="編輯 ${escapeHTML(r.item)}" title="編輯">✎</button><button class="tiny-action" data-delete="${r.id}" aria-label="刪除 ${escapeHTML(r.item)}" title="刪除">×</button></div></article>`;}).join('');}
-function updateCategorySuggestions(){const type=$('recordType').value;const input=$('categorySuggestions');input.innerHTML=CATEGORIES[type].map(c=>`<option value="${escapeHTML(c)}"></option>`).join('');}
-function setRecordType(type){$('recordType').value=type;document.querySelectorAll('.type-option').forEach(b=>b.classList.toggle('selected',b.dataset.type===type));updateCategorySuggestions();}
-function openTransaction(record=null){$('transactionForm').reset();$('recordId').value=record?.id||'';$('recordDate').value=record?.date||todayISO();$('recordItem').value=record?.item||'';$('recordCategory').value=record?.category||'';$('recordAmount').value=record?.amount||'';setRecordType(record?.type||'expense');$('transactionModalTitle').textContent=record?'編輯紀錄':'新增一筆紀錄';$('saveRecordBtn').textContent=record?'儲存變更':'儲存紀錄';$('transactionModal').hidden=false;setTimeout(()=>$('recordItem').focus(),80);}
+function updateCategoryOptions(selectedCategory=''){
+  const type=$('recordType').value;
+  const select=$('recordCategorySelect');
+  const custom=$('recordCategoryCustom');
+  const hidden=$('recordCategory');
+  const used=state.records.filter(r=>r.type===type).map(r=>r.category).filter(Boolean);
+  const categories=[...new Set([...CATEGORIES[type],...used])];
+  select.innerHTML='<option value="">請選擇類別</option>'+categories.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')+'<option value="__custom__">＋新增自訂類別</option>';
+  custom.value='';
+  custom.hidden=true;
+  custom.required=false;
+  if(selectedCategory && categories.includes(selectedCategory)){
+    select.value=selectedCategory;
+    hidden.value=selectedCategory;
+  }else if(selectedCategory){
+    select.value='__custom__';
+    custom.hidden=false;
+    custom.required=true;
+    custom.value=selectedCategory;
+    hidden.value=selectedCategory;
+  }else{
+    select.value='';
+    hidden.value='';
+  }
+}
+function setRecordType(type,selectedCategory=''){
+  $('recordType').value=type;
+  document.querySelectorAll('.type-option').forEach(b=>b.classList.toggle('selected',b.dataset.type===type));
+  updateCategoryOptions(selectedCategory);
+}
+function handleCategorySelection(){
+  const selected=$('recordCategorySelect').value;
+  const custom=$('recordCategoryCustom');
+  if(selected==='__custom__'){
+    custom.hidden=false;
+    custom.required=true;
+    custom.value='';
+    $('recordCategory').value='';
+    custom.focus();
+  }else{
+    custom.hidden=true;
+    custom.required=false;
+    custom.value='';
+    $('recordCategory').value=selected;
+  }
+}
+function openTransaction(record=null){
+  $('transactionForm').reset();
+  $('recordId').value=record?.id||'';
+  $('recordDate').value=record?.date||todayISO();
+  $('recordItem').value=record?.item||'';
+  $('recordAmount').value=record?.amount||'';
+  setRecordType(record?.type||'expense',record?.category||'');
+  $('transactionModalTitle').textContent=record?'編輯紀錄':'新增一筆紀錄';
+  $('saveRecordBtn').textContent=record?'儲存變更':'儲存紀錄';
+  $('transactionModal').hidden=false;
+  setTimeout(()=>$('recordItem').focus(),80);
+}
 function closeModal(id){$(id).hidden=true;}
 function saveTransaction(e){e.preventDefault();const id=$('recordId').value;const item={id:id||`r_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,date:$('recordDate').value,type:$('recordType').value,item:$('recordItem').value.trim(),category:$('recordCategory').value.trim(),amount:Number($('recordAmount').value),createdAt:Date.now()};if(!validRecord(item)){showToast('請確認日期、項目、類別與金額是否填寫正確。');return;}if(id){const i=state.records.findIndex(r=>r.id===id);if(i>=0)state.records[i]=item;}else state.records.push(item);saveState();closeModal('transactionModal');refreshAll();showToast(id?'紀錄已更新。':'已新增一筆紀錄。');}
 function deleteRecord(id){const r=state.records.find(x=>x.id===id);if(!r)return;if(!confirm(`確定刪除「${r.item}」這筆紀錄嗎？`))return;state.records=state.records.filter(x=>x.id!==id);saveState();refreshAll();showToast('紀錄已刪除。');}
@@ -114,6 +169,8 @@ function bindEvents(){
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
   document.querySelectorAll('.modal-backdrop').forEach(back=>back.addEventListener('click',e=>{if(e.target===back)back.hidden=true;}));
   document.querySelectorAll('.type-option').forEach(b=>b.addEventListener('click',()=>setRecordType(b.dataset.type)));
+  $('recordCategorySelect').addEventListener('change',handleCategorySelection);
+  $('recordCategoryCustom').addEventListener('input',e=>$('recordCategory').value=e.target.value.trim());
   $('overviewMonth').addEventListener('change',renderOverview);$('analysisMonth').addEventListener('change',renderAnalysis);
   ['keywordFilter','typeFilter','categoryFilter','startDateFilter','endDateFilter'].forEach(id=>$(id).addEventListener(id==='keywordFilter'?'input':'change',renderRecords));
   $('resetFiltersBtn').addEventListener('click',()=>{['keywordFilter','startDateFilter','endDateFilter'].forEach(id=>$(id).value='');$('typeFilter').value='all';$('categoryFilter').value='all';renderRecords();});
@@ -135,7 +192,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=6',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
