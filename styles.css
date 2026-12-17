@@ -185,3 +185,13 @@ body{background:var(--paper);color:var(--ink)}
   .modal-card{background:#FBFDF8}
   .mobile-nav{background:rgba(244,248,240,.97)}
 }
+
+/* Daily Bible verse headline */
+.daily-verse-reference{margin:7px 0 0;color:#6F8873;font-size:13px;font-weight:600;letter-spacing:.4px}
+.daily-verse-reference[hidden]{display:none}
+#pageTitle{max-width:980px;line-height:1.55;text-wrap:pretty}
+@media(max-width:760px){
+  .topbar-greeting{min-width:0;flex:1}
+  #pageTitle{font-size:19px;line-height:1.55;letter-spacing:.1px}
+  .daily-verse-reference{font-size:12px;line-height:1.5}
+}
