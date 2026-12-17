@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f1e8">
+  <meta name="description" content="日常帳｜日式手帳風格的個人記帳工具，資料僅儲存在本機裝置。">
+  <title>日常帳｜把每一筆，慢慢變成喜歡的生活</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="日常帳首頁">
+        <span class="brand-mark">日</span>
+        <span><strong>日常帳</strong><small>MY LITTLE LEDGER</small></span>
+      </a>
+      <div class="sidebar-label">我的手帳</div>
+      <nav class="side-nav" aria-label="主要導覽">
+        <button class="nav-link active" data-view="overview"><span class="nav-icon">⌂</span>總覽</button>
+        <button class="nav-link" data-view="records"><span class="nav-icon">▤</span>收支紀錄</button>
+        <button class="nav-link" data-view="analysis"><span class="nav-icon">◒</span>月報分析</button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="note-flower">✿</span>
+        <p>慢慢記錄，<br>也在慢慢靠近目標。</p>
+        <small>ONE DAY AT A TIME</small>
+      </div>
+      <div class="sidebar-bottom">
+        <span class="privacy-dot"></span>資料保存在這台裝置
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-greeting">
+          <span class="eyebrow" id="todayLabel">GOOD DAY</span>
+          <h1 id="pageTitle">今天，也好好生活。</h1>
+        </div>
+        <div class="top-actions">
+          <button class="button button-quiet install-button" id="installBtn" hidden>⇩ 安裝 App</button>
+          <button class="button button-primary" id="quickAddBtn"><span class="plus">＋</span> 新增記錄</button>
+        </div>
+      </header>
+
+      <section class="view-section active" id="overviewView">
+        <div class="section-heading">
+          <div><span class="eyebrow">YOUR MONEY, IN BALANCE</span><h2>收支總覽 <span class="heading-flower">✿</span></h2></div>
+          <label class="month-picker-label">檢視月份 <input type="month" id="overviewMonth" class="month-input"></label>
+        </div>
+
+        <div class="summary-grid">
+          <article class="summary-card income-card">
+            <div class="summary-top"><span>本月收入</span><span class="summary-symbol">↗</span></div>
+            <strong class="summary-amount" id="monthIncome">$0</strong>
+            <small>每一份努力，都值得珍惜</small>
+          </article>
+          <article class="summary-card expense-card">
+            <div class="summary-top"><span>本月支出</span><span class="summary-symbol">↘</span></div>
+            <strong class="summary-amount" id="monthExpense">$0</strong>
+            <small>花在重要的事情上</small>
+          </article>
+          <article class="summary-card balance-card">
+            <div class="summary-top"><span>本月結餘</span><span class="summary-symbol">✧</span></div>
+            <strong class="summary-amount" id="monthBalance">$0</strong>
+            <small id="balanceCaption">收入扣除支出後的餘額</small>
+          </article>
+        </div>
+
+        <article class="goal-card">
+          <div class="goal-decoration" aria-hidden="true">✿</div>
+          <div class="goal-copy">
+            <span class="eyebrow">A LITTLE DREAM, A LITTLE CLOSER</span>
+            <h3>我的存款目標</h3>
+            <p>把每個月的結餘，一點一滴累積起來。</p>
+            <button class="text-button" id="editGoalBtn">✎ 編輯存款目標</button>
+          </div>
+          <div class="goal-progress-area">
+            <div class="goal-numbers"><strong id="savedAmount">$0</strong><span>／ <b id="goalAmount">$100,000</b></span></div>
+            <div class="progress-track" role="progressbar" aria-label="存款目標達成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalProgress"><span id="goalProgressFill"></span></div>
+            <div class="goal-meta"><strong id="goalPercent">0% 已達成</strong><span id="goalRemaining">距離目標還有 $100,000</span></div>
+            <small class="goal-footnote">累計存款＝截至所選月份的每月結餘加總</small>
+          </div>
+        </article>
+
+        <div class="content-grid overview-charts">
+          <article class="panel chart-panel">
+            <div class="panel-heading"><div><span class="eyebrow">LAST 6 MONTHS</span><h3>近半年收支趨勢</h3></div><span class="chart-key"><i class="key-income"></i>收入 <i class="key-expense"></i>支出</span></div>
+            <div class="chart-wrap" id="sixMonthChart"><div class="empty-chart">開始記帳後，這裡會出現收支趨勢。</div></div>
+          </article>
+          <article class="panel savings-panel">
+            <div class="panel-heading"><div><span class="eyebrow">SAVINGS JOURNEY</span><h3>存款累積曲線</h3></div><span class="mini-leaf">⌁</span></div>
+            <div class="chart-wrap savings-chart-wrap" id="savingsChart"><div class="empty-chart">每一筆紀錄，都是前進的足跡。</div></div>
+            <p class="panel-footnote">以每月結餘累計，支出高於收入的月份會扣減累積金額。</p>
+          </article>
+        </div>
+
+        <div class="content-grid pie-grid">
+          <article class="panel pie-panel">
+            <div class="panel-heading"><div><span class="eyebrow">INCOME BREAKDOWN</span><h3><span class="dot dot-income"></span>收入分類</h3></div><span class="pie-month" id="incomePieMonth"></span></div>
+            <div id="incomePie" class="pie-content"><div class="empty-chart">本月尚無收入紀錄。</div></div>
+          </article>
+          <article class="panel pie-panel">
+            <div class="panel-heading"><div><span class="eyebrow">EXPENSE BREAKDOWN</span><h3><span class="dot dot-expense"></span>支出分類</h3></div><span class="pie-month" id="expensePieMonth"></span></div>
+            <div id="expensePie" class="pie-content"><div class="empty-chart">本月尚無支出紀錄。</div></div>
+          </article>
+        </div>
+        <div class="section-footnote"><span>✿</span> 日子是自己的，財務也可以慢慢整理得更清楚。</div>
+      </section>
+
+      <section class="view-section" id="recordsView">
+        <div class="section-heading records-heading">
+          <div><span class="eyebrow">YOUR DAILY NOTES</span><h2>收支紀錄 <span class="heading-flower">✿</span></h2><p class="section-subtitle">每一筆都好好收著，讓日常更有方向。</p></div>
+          <div class="record-actions"><button class="button button-outline" id="importBtn">↑ 匯入紀錄</button><button class="button button-outline" id="exportBtn">↓ 匯出 CSV</button><button class="button button-quiet" id="backupBtn">備份 JSON</button></div>
+        </div>
+        <article class="panel filters-panel">
+          <div class="filter-title"><span>⌕</span> 找找你的紀錄</div>
+          <div class="filters-grid">
+            <label class="field search-field"><span>關鍵字</span><input type="search" id="keywordFilter" placeholder="搜尋項目或類別…"></label>
+            <label class="field"><span>收支類型</span><select id="typeFilter"><option value="all">全部類型</option><option value="income">收入</option><option value="expense">支出</option></select></label>
+            <label class="field"><span>類別</span><select id="categoryFilter"><option value="all">全部類別</option></select></label>
+            <label class="field"><span>開始日期</span><input type="date" id="startDateFilter"></label>
+            <label class="field"><span>結束日期</span><input type="date" id="endDateFilter"></label>
+            <button class="button button-soft filter-reset" id="resetFiltersBtn">清除條件</button>
+          </div>
+          <div class="filter-result"><span id="filterCount">共 0 筆紀錄</span><span>依日期由新到舊排列</span></div>
+        </article>
+        <div id="recordsList" class="records-list"></div>
+        <div id="recordsEmpty" class="empty-state" hidden><span class="empty-flower">✿</span><h3>這裡還沒有紀錄</h3><p>從一筆小小的日常開始吧。</p><button class="button button-primary" id="emptyAddBtn">＋ 新增第一筆</button></div>
+      </section>
+
+      <section class="view-section" id="analysisView">
+        <div class="section-heading"><div><span class="eyebrow">A CLOSER LOOK</span><h2>月報分析 <span class="heading-flower">✿</span></h2><p class="section-subtitle">看見錢的流向，也看見努力累積的成果。</p></div><label class="month-picker-label">分析月份 <input type="month" id="analysisMonth" class="month-input"></label></div>
+        <div class="analysis-kpis" id="analysisKpis"></div>
+        <div class="content-grid analysis-main-grid">
+          <article class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow">SIX MONTH OVERVIEW</span><h3>近半年收入與支出</h3></div><span class="chart-key"><i class="key-income"></i>收入 <i class="key-expense"></i>支出</span></div><div class="chart-wrap" id="analysisSixMonthChart"></div></article>
+          <article class="panel savings-panel"><div class="panel-heading"><div><span class="eyebrow">MONTHLY BALANCE</span><h3>每月結餘</h3></div></div><div class="chart-wrap" id="balanceChart"></div><p class="panel-footnote">正值代表當月有餘裕；負值代表支出超過收入。</p></article>
+        </div>
+        <div class="content-grid pie-grid analysis-pies">
+          <article class="panel pie-panel"><div class="panel-heading"><div><span class="eyebrow">INCOME BREAKDOWN</span><h3><span class="dot dot-income"></span>收入分類比例</h3></div></div><div id="analysisIncomePie" class="pie-content"></div></article>
+          <article class="panel pie-panel"><div class="panel-heading"><div><span class="eyebrow">EXPENSE BREAKDOWN</span><h3><span class="dot dot-expense"></span>支出分類比例</h3></div></div><div id="analysisExpensePie" class="pie-content"></div></article>
+        </div>
+        <p class="analysis-note">分類圓餅圖依所選月份統計；近半年圖表則以所選月份為最後一個月。</p>
+      </section>
+
+      <footer class="app-footer"><span>日常帳 · MY LITTLE LEDGER</span><span><i class="privacy-dot"></i> 本機儲存・不會上傳資料</span></footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="手機導覽">
+    <button class="mobile-nav-link active" data-view="overview"><span>⌂</span>總覽</button>
+    <button class="mobile-nav-link" data-view="records"><span>▤</span>紀錄</button>
+    <button class="mobile-nav-link" data-view="analysis"><span>◒</span>分析</button>
+    <button class="mobile-nav-add" id="mobileAddBtn" aria-label="新增記錄">＋</button>
+  </nav>
+
+  <div class="modal-backdrop" id="transactionModal" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle">
+      <div class="modal-heading"><div><span class="eyebrow">A LITTLE NOTE</span><h2 id="transactionModalTitle">新增一筆紀錄</h2></div><button class="icon-button" data-close="transactionModal" aria-label="關閉">×</button></div>
+      <form id="transactionForm">
+        <input type="hidden" id="recordId">
+        <div class="type-switch" role="group" aria-label="收支類型"><button type="button" class="type-option selected" data-type="expense">支出</button><button type="button" class="type-option" data-type="income">收入</button></div>
+        <input type="hidden" id="recordType" value="expense">
+        <div class="form-grid">
+          <label class="field"><span>日期</span><input type="date" id="recordDate" required></label>
+          <label class="field"><span>金額</span><div class="amount-input-wrap"><span>$</span><input type="number" id="recordAmount" min="0.01" step="0.01" placeholder="0" required></div></label>
+          <label class="field full-field"><span>項目</span><input type="text" id="recordItem" maxlength="80" placeholder="例如：午餐、薪水、房租…" required></label>
+          <label class="field full-field"><span>類別</span><input type="text" id="recordCategory" list="categorySuggestions" maxlength="30" placeholder="選擇或輸入類別" required><datalist id="categorySuggestions"></datalist></label>
+        </div>
+        <div class="modal-actions"><button type="button" class="button button-quiet" data-close="transactionModal">取消</button><button type="submit" class="button button-primary" id="saveRecordBtn">儲存紀錄</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="goalModal" hidden>
+    <section class="modal-card small-modal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+      <div class="modal-heading"><div><span class="eyebrow">YOUR LITTLE DREAM</span><h2 id="goalModalTitle">設定存款目標</h2></div><button class="icon-button" data-close="goalModal" aria-label="關閉">×</button></div>
+      <form id="goalForm"><label class="field"><span>目標金額</span><div class="amount-input-wrap"><span>$</span><input type="number" id="goalInput" min="1" step="1" required></div></label><p class="form-hint">存款會依照每月收入減去支出，自動累計。</p><div class="modal-actions"><button type="button" class="button button-quiet" data-close="goalModal">取消</button><button type="submit" class="button button-primary">儲存目標</button></div></form>
+    </section>
+  </div>
+
+  <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
