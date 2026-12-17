@@ -1,12 +1,12 @@
-const CACHE = 'nichijo-ledger-v12';
+const CACHE = 'nichijo-ledger-v13';
 const CACHE_PREFIX = 'nichijo-ledger-';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './styles.css?v=12',
+  './styles.css?v=13',
   './app.js',
-  './app.js?v=12',
+  './app.js?v=13',
   './manifest.webmanifest',
   './icons/icon.svg'
 ];
