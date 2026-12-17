@@ -195,3 +195,8 @@ body{background:var(--paper);color:var(--ink)}
   #pageTitle{font-size:19px;line-height:1.55;letter-spacing:.1px}
   .daily-verse-reference{font-size:12px;line-height:1.5}
 }
+
+
+/* Dashboard category placement: expense before goal, income remains below charts */
+.expense-pie-placement{grid-template-columns:minmax(0,1fr)}
+.income-pie-placement{grid-template-columns:minmax(0,1fr);max-width:760px}
