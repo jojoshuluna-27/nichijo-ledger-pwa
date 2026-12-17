@@ -124,5 +124,20 @@ function bindEvents(){
   $('installBtn').addEventListener('click',async()=>{if(!installPrompt){showToast('可使用瀏覽器選單中的「安裝應用程式」或「加入主畫面」。');return;}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;});
   window.addEventListener('appinstalled',()=>{showToast('日常帳已安裝完成。');$('installBtn').hidden=true;});
 }
-function init(){setMonthInputs();const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).toUpperCase();bindEvents();refreshAll();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+function registerServiceWorker(){
+  if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return;
+  // When an installed app receives a new worker, reload once so it uses the new cached assets.
+  if(navigator.serviceWorker.controller){
+    let refreshing=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(refreshing)return;
+      refreshing=true;
+      window.location.reload();
+    },{once:true});
+  }
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+    .then(registration=>registration.update().catch(()=>{}))
+    .catch(()=>{});
+}
+function init(){setMonthInputs();const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).toUpperCase();bindEvents();refreshAll();registerServiceWorker();}
 init();
