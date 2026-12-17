@@ -9,6 +9,7 @@ const PALETTE = ['#829477','#d0a079','#c99a42','#9d806c','#a9b9a0','#b77e6b','#8
 const $ = (id) => document.getElementById(id);
 let state = loadState();
 let installPrompt = null;
+let quickRecordType = 'expense';
 let toastTimer = null;
 
 function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
@@ -148,6 +149,59 @@ function openTransaction(record=null){
   $('transactionModal').hidden=false;
   setTimeout(()=>$('recordItem').focus(),80);
 }
+function updateQuickCategoryOptions(selected=''){
+  const select=$('quickCategorySelect');
+  const custom=$('quickCategoryCustom');
+  const used=state.records.filter(r=>r.type===quickRecordType).map(r=>r.category).filter(Boolean);
+  const categories=[...new Set([...CATEGORIES[quickRecordType],...used])];
+  select.innerHTML='<option value="">請選擇類別</option>'+categories.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')+'<option value="__custom__">＋新增自訂類別</option>';
+  custom.hidden=true;custom.required=false;custom.value='';
+  if(selected && categories.includes(selected)) select.value=selected;
+  else if(selected){select.value='__custom__';custom.hidden=false;custom.required=true;custom.value=selected;}
+  else select.value='';
+  $('quickCategory').value=selected;
+}
+function setQuickRecordType(type){
+  quickRecordType=type;
+  document.querySelectorAll('[data-quick-type]').forEach(button=>{
+    const active=button.dataset.quickType===type;
+    button.classList.toggle('is-active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  updateQuickCategoryOptions();
+}
+function handleQuickCategorySelection(){
+  const selected=$('quickCategorySelect').value;
+  const custom=$('quickCategoryCustom');
+  if(selected==='__custom__'){
+    custom.hidden=false;custom.required=true;custom.value='';$('quickCategory').value='';custom.focus();
+  }else{
+    custom.hidden=true;custom.required=false;custom.value='';$('quickCategory').value=selected;
+  }
+}
+function saveQuickTransaction(event){
+  event.preventDefault();
+  const category=$('quickCategorySelect').value==='__custom__'
+    ? $('quickCategoryCustom').value.trim()
+    : $('quickCategorySelect').value;
+  const record={
+    id:`r_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
+    date:$('quickDate').value,
+    type:quickRecordType,
+    item:$('quickItem').value.trim(),
+    category,
+    amount:Number($('quickAmount').value),
+    createdAt:Date.now()
+  };
+  if(!validRecord(record)){showToast('請確認日期、項目、類別與金額。');return;}
+  state.records.push(record);
+  saveState();
+  $('quickEntryForm').reset();
+  $('quickDate').value=todayISO();
+  updateQuickCategoryOptions();
+  refreshAll();
+  showToast(quickRecordType==='income'?'收入已記錄！':'支出已記錄！');
+}
 function closeModal(id){$(id).hidden=true;}
 function saveTransaction(e){e.preventDefault();const id=$('recordId').value;const item={id:id||`r_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,date:$('recordDate').value,type:$('recordType').value,item:$('recordItem').value.trim(),category:$('recordCategory').value.trim(),amount:Number($('recordAmount').value),createdAt:Date.now()};if(!validRecord(item)){showToast('請確認日期、項目、類別與金額是否填寫正確。');return;}if(id){const i=state.records.findIndex(r=>r.id===id);if(i>=0)state.records[i]=item;}else state.records.push(item);saveState();closeModal('transactionModal');refreshAll();showToast(id?'紀錄已更新。':'已新增一筆紀錄。');}
 function deleteRecord(id){const r=state.records.find(x=>x.id===id);if(!r)return;if(!confirm(`確定刪除「${r.item}」這筆紀錄嗎？`))return;state.records=state.records.filter(x=>x.id!==id);saveState();refreshAll();showToast('紀錄已刪除。');}
@@ -164,6 +218,10 @@ function importJSON(text){const data=JSON.parse(text);if(!data||!Array.isArray(d
 async function handleImport(file){try{const text=await file.text();let count;if(file.name.toLowerCase().endsWith('.json')){count=importJSON(text);if(count===null)return;}else{if(!confirm('CSV 匯入會將檔案中的紀錄新增到目前帳本，不會刪除既有紀錄。是否繼續？'))return;count=importCSV(text);}saveState();refreshAll();showToast(`成功匯入 ${count} 筆紀錄。`);}catch(e){showToast(e.message||'匯入失敗，請檢查檔案格式。');}finally{$('importFile').value='';}}
 function bindEvents(){
   document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  $('quickEntryForm').addEventListener('submit',saveQuickTransaction);
+  document.querySelectorAll('[data-quick-type]').forEach(b=>b.addEventListener('click',()=>setQuickRecordType(b.dataset.quickType)));
+  $('quickCategorySelect').addEventListener('change',handleQuickCategorySelection);
+  $('quickCategoryCustom').addEventListener('input',e=>$('quickCategory').value=e.target.value.trim());
   ['quickAddBtn','mobileAddBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openTransaction()));
   $('editGoalBtn').addEventListener('click',editGoal);$('goalForm').addEventListener('submit',saveGoal);$('transactionForm').addEventListener('submit',saveTransaction);
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
@@ -192,9 +250,9 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=6',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=7',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
-function init(){setMonthInputs();const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).toUpperCase();bindEvents();refreshAll();registerServiceWorker();}
+function init(){setMonthInputs();$('quickDate').value=todayISO();updateQuickCategoryOptions();const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).toUpperCase();bindEvents();refreshAll();registerServiceWorker();}
 init();
