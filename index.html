@@ -7,7 +7,7 @@
   <meta name="description" content="日常帳｜日式手帳風格的個人記帳工具，資料僅儲存在本機裝置。">
   <title>日常帳｜把每一筆，慢慢變成喜歡的生活</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=9">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -37,7 +37,8 @@
       <header class="topbar">
         <div class="topbar-greeting">
           <span class="eyebrow" id="todayLabel">GOOD DAY</span>
-          <h1 id="pageTitle">今天，也好好生活。</h1>
+          <h1 id="pageTitle">每日聖經話語</h1>
+          <p class="daily-verse-reference" id="dailyVerseReference">— 今日經文</p>
         </div>
         <div class="top-actions">
           <button class="button button-quiet install-button" id="installBtn" hidden>⇩ 安裝 App</button>
@@ -218,6 +219,6 @@
 
   <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
