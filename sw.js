@@ -1,4 +1,4 @@
-const CACHE = 'nichijo-ledger-v3';
+const CACHE = 'nichijo-ledger-v4';
 const CACHE_PREFIX = 'nichijo-ledger-';
 const ASSETS = [
   './',
