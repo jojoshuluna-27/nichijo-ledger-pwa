@@ -5,7 +5,7 @@ const CATEGORIES = {
   income: ['薪水','薪資收入','獎金','投資收入','兼職收入','退款','其他收入'],
   expense: ['餐飲費','買菜費','家庭用品','文具與畫具','交通費','門票','餐飲','交通','居住','日用品','購物','娛樂','醫療','教育','旅遊','帳單','其他支出']
 };
-const PALETTE = ['#829477','#d0a079','#c99a42','#9d806c','#a9b9a0','#b77e6b','#8f9eaa','#d2b8a0','#a28baf','#d1ad68'];
+const PALETTE = ['#64866b','#b77a5e','#a99a62','#466451','#9ab09a','#d0a17e','#728c83','#c4b88e','#7d997f','#d9c5a4'];
 const $ = (id) => document.getElementById(id);
 let state = loadState();
 let installPrompt = null;
@@ -65,7 +65,7 @@ function renderBarChart(container,endMonth,mode){
   let s=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="近六個月收入與支出長條圖">`;
   for(let i=0;i<=ticks;i++){const val=max*i/ticks,y=top+plotH-(plotH*i/ticks);s+=`<line x1="${left}" y1="${y}" x2="${w-right}" y2="${y}" stroke="#eee7dd" stroke-width="1"/>`;s+=svgText(left-7,y+3,compact(val),`text-anchor="end" fill="#b2a291" font-size="9"`);}
   const group=plotW/6,bw=Math.min(23,group*.27);
-  data.forEach((d,i)=>{const cx=left+group*(i+.5);const hi=plotH*d.income/max,he=plotH*d.expense/max;s+=`<rect x="${cx-bw-2}" y="${top+plotH-hi}" width="${bw}" height="${hi}" rx="3" fill="#829477"><title>${monthLabel(d.month)} 收入 ${money(d.income)}</title></rect>`;s+=`<rect x="${cx+2}" y="${top+plotH-he}" width="${bw}" height="${he}" rx="3" fill="#d0a079"><title>${monthLabel(d.month)} 支出 ${money(d.expense)}</title></rect>`;s+=svgText(cx,h-9,`${Number(d.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="10"`);});
+  data.forEach((d,i)=>{const cx=left+group*(i+.5);const hi=plotH*d.income/max,he=plotH*d.expense/max;s+=`<rect x="${cx-bw-2}" y="${top+plotH-hi}" width="${bw}" height="${hi}" rx="3" fill="#64866b"><title>${monthLabel(d.month)} 收入 ${money(d.income)}</title></rect>`;s+=`<rect x="${cx+2}" y="${top+plotH-he}" width="${bw}" height="${he}" rx="3" fill="#b77a5e"><title>${monthLabel(d.month)} 支出 ${money(d.expense)}</title></rect>`;s+=svgText(cx,h-9,`${Number(d.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="10"`);});
   s+='</svg>';container.innerHTML=s;
 }
 function compact(v){if(v>=1000000)return `${(v/1000000).toFixed(1)}M`;if(v>=10000)return `${(v/10000).toFixed(v>=100000?0:1)}萬`;if(v>=1000)return `${(v/1000).toFixed(1)}k`;return String(Math.round(v));}
@@ -76,11 +76,11 @@ function renderSavingsChart(container,endMonth){const months=monthWindow(endMont
   const xy=points.map((p,i)=>({x:l+pw*(i/(Math.max(1,points.length-1))),y:t+ph*(1-(p.value-min)/(max-min)),...p}));
   let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="存款累積折線圖">`;
   [0,.5,1].forEach(f=>{const y=t+ph*f;const val=max-(max-min)*f;svg+=`<line x1="${l}" y1="${y}" x2="${w-r}" y2="${y}" stroke="#eee7dd"/>`;svg+=svgText(l-6,y+3,compact(val),`text-anchor="end" fill="#b2a291" font-size="9"`);});
-  if(xy.length){const line=xy.map(p=>`${p.x},${p.y}`).join(' ');const area=`${l},${t+ph} ${line} ${w-r},${t+ph}`;svg+=`<polygon points="${area}" fill="#9aaa82" opacity=".13"/><polyline points="${line}" fill="none" stroke="#788d6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;xy.forEach(p=>{svg+=`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#fffdf8" stroke="#788d6c" stroke-width="2"><title>${monthLabel(p.month)}：${signedMoney(p.value)}</title></circle>`;svg+=svgText(p.x,h-8,`${Number(p.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="9"`);});}
+  if(xy.length){const line=xy.map(p=>`${p.x},${p.y}`).join(' ');const area=`${l},${t+ph} ${line} ${w-r},${t+ph}`;svg+=`<polygon points="${area}" fill="#8eaa8e" opacity=".13"/><polyline points="${line}" fill="none" stroke="#58765e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;xy.forEach(p=>{svg+=`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#fffdf8" stroke="#58765e" stroke-width="2"><title>${monthLabel(p.month)}：${signedMoney(p.value)}</title></circle>`;svg+=svgText(p.x,h-8,`${Number(p.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="9"`);});}
   svg+='</svg>';container.innerHTML=svg;
 }
 function renderBalanceChart(container,endMonth){const months=monthWindow(endMonth,6);const data=months.map(m=>({...monthlyStats(m),month:m}));const max=Math.max(1,...data.map(d=>Math.abs(d.balance)));const w=430,h=190,l=43,r=10,t=13,b=29,ph=h-t-b,pw=w-l-r,zero=t+ph/2;let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="每月結餘長條圖"><line x1="${l}" y1="${zero}" x2="${w-r}" y2="${zero}" stroke="#dcd1c4"/>`;
-  data.forEach((d,i)=>{const x=l+pw*(i+.5)/6-13;const bh=Math.abs(d.balance)/max*(ph*.42);const y=d.balance>=0?zero-bh:zero;svg+=`<rect x="${x}" y="${y}" width="26" height="${Math.max(1,bh)}" rx="3" fill="${d.balance>=0?'#829477':'#d0a079'}"><title>${monthLabel(d.month)} 結餘 ${signedMoney(d.balance)}</title></rect>`;svg+=svgText(x+13,h-8,`${Number(d.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="9"`);});svg+='</svg>';container.innerHTML=svg;}
+  data.forEach((d,i)=>{const x=l+pw*(i+.5)/6-13;const bh=Math.abs(d.balance)/max*(ph*.42);const y=d.balance>=0?zero-bh:zero;svg+=`<rect x="${x}" y="${y}" width="26" height="${Math.max(1,bh)}" rx="3" fill="${d.balance>=0?'#64866b':'#b77a5e'}"><title>${monthLabel(d.month)} 結餘 ${signedMoney(d.balance)}</title></rect>`;svg+=svgText(x+13,h-8,`${Number(d.month.slice(5))}月`,`text-anchor="middle" fill="#a99582" font-size="9"`);});svg+='</svg>';container.innerHTML=svg;}
 function renderPie(container,records,label){const by=new Map();records.forEach(r=>by.set(r.category,(by.get(r.category)||0)+Number(r.amount)));const rows=[...by.entries()].sort((a,b)=>b[1]-a[1]);const total=rows.reduce((s,r)=>s+r[1],0);if(!total){container.innerHTML=`<div class="empty-chart">本月尚無${label}紀錄。</div>`;return;}
   const radius=52,cx=60,cy=60,circ=2*Math.PI*radius;let offset=0;let circles='';rows.forEach((r,i)=>{const dash=r[1]/total*circ;circles+=`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="15" stroke-dasharray="${dash} ${circ-dash}" stroke-dashoffset="${-offset}"/>`;offset+=dash;});
   const visible=rows.slice(0,6);const extra=rows.length-visible.length;let legends=visible.map((r,i)=>`<div class="legend-row"><div class="legend-name"><i style="background:${PALETTE[i%PALETTE.length]}"></i><span title="${escapeHTML(r[0])}">${escapeHTML(r[0])}</span></div><span class="legend-value">${(r[1]/total*100).toFixed(1)}%</span></div>`).join('');if(extra)legends+=`<div class="legend-row"><div class="legend-name"><i style="background:#cfc5b8"></i><span>其他 ${extra} 類</span></div><span class="legend-value">${(rows.slice(6).reduce((s,r)=>s+r[1],0)/total*100).toFixed(1)}%</span></div>`;
@@ -250,7 +250,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=8',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=9',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
