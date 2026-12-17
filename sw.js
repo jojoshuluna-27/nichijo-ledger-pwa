@@ -1,4 +1,4 @@
-const CACHE = 'nichijo-ledger-v4';
+const CACHE = 'nichijo-ledger-v5';
 const CACHE_PREFIX = 'nichijo-ledger-';
 const ASSETS = [
   './',
@@ -30,6 +30,20 @@ self.addEventListener('fetch', event => {
 
   event.respondWith(
     caches.open(CACHE).then(async cache => {
+      // Always check the live site for page navigations; use the cached page only offline.
+      if (event.request.mode === 'navigate') {
+        try {
+          const response = await fetch(new Request(event.request, { cache: 'no-store' }));
+          if (response.ok) cache.put(event.request, response.clone());
+          return response;
+        } catch (error) {
+          return (await cache.match(event.request)) ||
+            (await cache.match('./index.html')) ||
+            Response.error();
+        }
+      }
+
+      // App assets are pre-cached during install, so they can be served offline.
       const cached = await cache.match(event.request);
       if (cached) return cached;
       try {
@@ -37,7 +51,7 @@ self.addEventListener('fetch', event => {
         if (response.ok) cache.put(event.request, response.clone());
         return response;
       } catch (error) {
-        return (await cache.match('./index.html')) || Response.error();
+        return Response.error();
       }
     })
   );
