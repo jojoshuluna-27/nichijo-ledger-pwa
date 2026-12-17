@@ -296,7 +296,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=10',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=11',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
