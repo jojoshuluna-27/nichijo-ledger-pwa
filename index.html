@@ -167,7 +167,7 @@
           <label class="field"><span>日期</span><input type="date" id="recordDate" required></label>
           <label class="field"><span>金額</span><div class="amount-input-wrap"><span>$</span><input type="number" id="recordAmount" min="0.01" step="0.01" placeholder="0" required></div></label>
           <label class="field full-field"><span>項目</span><input type="text" id="recordItem" maxlength="80" placeholder="例如：午餐、薪水、房租…" required></label>
-          <label class="field full-field"><span>類別</span><input type="text" id="recordCategory" list="categorySuggestions" maxlength="30" placeholder="選擇或輸入類別" required><datalist id="categorySuggestions"></datalist></label>
+          <label class="field full-field"><span>類別</span><select id="recordCategorySelect" required><option value="">請選擇類別</option></select><input type="text" id="recordCategoryCustom" maxlength="30" placeholder="輸入自訂類別" hidden><input type="hidden" id="recordCategory"></label>
         </div>
         <div class="modal-actions"><button type="button" class="button button-quiet" data-close="transactionModal">取消</button><button type="submit" class="button button-primary" id="saveRecordBtn">儲存紀錄</button></div>
       </form>
@@ -183,6 +183,6 @@
 
   <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
