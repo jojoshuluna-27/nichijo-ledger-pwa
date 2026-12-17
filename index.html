@@ -7,7 +7,7 @@
   <meta name="description" content="日常帳｜日式手帳風格的個人記帳工具，資料僅儲存在本機裝置。">
   <title>日常帳｜把每一筆，慢慢變成喜歡的生活</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=10">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -105,6 +105,13 @@
           </article>
         </div>
 
+        <div class="content-grid pie-grid expense-pie-placement">
+          <article class="panel pie-panel">
+            <div class="panel-heading"><div><span class="eyebrow">EXPENSE BREAKDOWN</span><h3><span class="dot dot-expense"></span>支出分類</h3></div><span class="pie-month" id="expensePieMonth"></span></div>
+            <div id="expensePie" class="pie-content"><div class="empty-chart">本月尚無支出紀錄。</div></div>
+          </article>
+        </div>
+
         <article class="goal-card">
           <div class="goal-decoration" aria-hidden="true">✿</div>
           <div class="goal-copy">
@@ -133,15 +140,12 @@
           </article>
         </div>
 
-        <div class="content-grid pie-grid">
+        <div class="content-grid pie-grid income-pie-placement">
           <article class="panel pie-panel">
             <div class="panel-heading"><div><span class="eyebrow">INCOME BREAKDOWN</span><h3><span class="dot dot-income"></span>收入分類</h3></div><span class="pie-month" id="incomePieMonth"></span></div>
             <div id="incomePie" class="pie-content"><div class="empty-chart">本月尚無收入紀錄。</div></div>
           </article>
-          <article class="panel pie-panel">
-            <div class="panel-heading"><div><span class="eyebrow">EXPENSE BREAKDOWN</span><h3><span class="dot dot-expense"></span>支出分類</h3></div><span class="pie-month" id="expensePieMonth"></span></div>
-            <div id="expensePie" class="pie-content"><div class="empty-chart">本月尚無支出紀錄。</div></div>
-          </article>
+
         </div>
         <div class="section-footnote"><span>✿</span> 日子是自己的，財務也可以慢慢整理得更清楚。</div>
       </section>
@@ -219,6 +223,6 @@
 
   <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
