@@ -342,11 +342,34 @@ function setVoiceListening(listening){
   $('voiceEntryBtn').classList.toggle('is-listening',listening);
   $('voiceEntryBtn').innerHTML=listening?'<span aria-hidden="true">■</span> 停止辨識':'<span aria-hidden="true">🎙️</span> 語音記帳';
 }
+function isIOSDevice(){
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+}
+function startIOSKeyboardDictation(){
+  setVoiceListening(false);
+  voiceRecognition=null;
+  voiceRecognitionError='';
+  voiceDraftActive=false;
+  $('voiceTranscript').value='';
+  $('voiceResultPanel').hidden=false;
+  $('voiceStatus').textContent='iPhone App 版請使用鍵盤聽寫：點一下文字框，等鍵盤出現後，按鍵盤上的麥克風圖示開始說話。說完後按「重新填入欄位」；資料不會自動儲存。若鍵盤沒有麥克風，請到「設定 → 一般 → 鍵盤」開啟「啟用聽寫」。';
+  setTimeout(()=>{
+    $('voiceTranscript').focus();
+    $('voiceTranscript').scrollIntoView({behavior:'smooth',block:'center'});
+  },180);
+}
 function startVoiceEntry(){
+  if(isIOSDevice()){
+    startIOSKeyboardDictation();
+    return;
+  }
   if(voiceIsListening&&voiceRecognition){voiceRecognition.stop();return;}
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Recognition){
-    $('voiceStatus').textContent='這個瀏覽器目前沒有語音辨識功能。請用 iPhone Safari 開啟日常帳，或點項目欄位使用 iPhone 鍵盤上的麥克風聽寫。';
+    $('voiceResultPanel').hidden=false;
+    $('voiceStatus').textContent='這個瀏覽器沒有內建語音辨識。請點文字框並使用裝置鍵盤的麥克風聽寫，完成後按「重新填入欄位」。';
+    setTimeout(()=>$('voiceTranscript').focus(),120);
     return;
   }
   try{
@@ -373,14 +396,14 @@ function startVoiceEntry(){
     recognition.onerror=event=>{
       voiceRecognitionError=event.error||'unknown';
       const messages={
-        'not-allowed':'尚未允許麥克風或語音辨識。請在 iPhone Safari 網站設定中允許麥克風，再重新操作。',
-        'service-not-allowed':'Safari 語音辨識服務目前無法使用。請確認 Siri／聽寫功能與網路連線，或改用鍵盤麥克風聽寫。',
-        'audio-capture':'找不到可用的麥克風，請檢查 iPhone 麥克風權限。',
-        'no-speech':'沒有聽到聲音，請再按一次語音記帳並靠近麥克風。',
+        'not-allowed':'尚未允許麥克風或語音辨識。請檢查瀏覽器麥克風權限，或改用鍵盤麥克風聽寫。',
+        'service-not-allowed':'目前無法使用網頁語音服務。請改用裝置鍵盤上的麥克風聽寫。',
+        'audio-capture':'找不到可用的麥克風，請檢查裝置麥克風權限。',
+        'no-speech':'沒有聽到聲音，請再試一次，或使用鍵盤麥克風聽寫。',
         'network':'語音辨識需要網路服務，請確認網路連線後再試。',
-        'language-not-supported':'目前語音服務不支援繁體中文辨識，請改用鍵盤麥克風聽寫。'
+        'language-not-supported':'目前語音服務不支援繁體中文，請改用鍵盤麥克風聽寫。'
       };
-      $('voiceStatus').textContent=messages[voiceRecognitionError]||'語音辨識沒有成功，請再試一次，或使用鍵盤麥克風聽寫。';
+      $('voiceStatus').textContent=messages[voiceRecognitionError]||'語音辨識沒有成功，請改用鍵盤麥克風聽寫。';
     };
     recognition.onend=()=>{
       setVoiceListening(false);
@@ -392,10 +415,11 @@ function startVoiceEntry(){
     recognition.start();
   }catch(error){
     setVoiceListening(false);
-    $('voiceStatus').textContent='無法啟動語音辨識。請確認 Safari 麥克風權限，或使用鍵盤麥克風聽寫。';
+    $('voiceResultPanel').hidden=false;
+    $('voiceStatus').textContent='無法啟動網頁語音辨識。請使用文字框內的裝置鍵盤麥克風聽寫。';
+    setTimeout(()=>$('voiceTranscript').focus(),120);
   }
-}
-function resetVoiceEntry(){
+}function resetVoiceEntry(){
   voiceDraftActive=false;
   $('voiceResultPanel').hidden=true;
   $('voiceTranscript').value='';
@@ -478,7 +502,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=15',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=16',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
