@@ -326,3 +326,28 @@ body{color:#263B30}
 
 /* Fixed category label for savings goal tracking */
 .category-fixed-label{display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:5px 9px;border:1px solid #C9D8C6;border-radius:7px;background:#EAF2E7;color:#416348;font-size:11px;font-weight:700;}
+
+
+/* Monthly category horizontal bar charts */
+.category-bars{display:grid;gap:15px;width:100%;padding:6px 2px 4px}
+.category-bars-total{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1px solid #E8E1D7;color:#62745C;font-size:14px;font-weight:600}
+.category-bars-total strong{color:#3F553F;font-size:18px;font-variant-numeric:tabular-nums}
+.category-bar-row{display:grid;gap:7px}
+.category-bar-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.category-bar-name{display:flex;align-items:center;gap:9px;min-width:0;color:#354C39;font-size:16px;font-weight:700}
+.category-bar-name i{display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:3px}
+.category-bar-values{display:flex;align-items:baseline;gap:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.category-bar-values strong{color:#4B5947;font-size:16px;font-weight:700}
+.category-bar-values b{min-width:58px;text-align:right;color:#7B674E;font-size:15px;font-weight:800}
+.category-bar-track{height:13px;overflow:hidden;border-radius:99px;background:#EDEFE8}
+.category-bar-track span{display:block;height:100%;min-width:2px;border-radius:99px}
+.pie-content:has(.category-bars){display:block;min-height:0}
+@media(max-width:760px){
+ .category-bars{gap:13px}
+ .category-bar-name{font-size:15px}
+ .category-bar-values strong{font-size:15px}
+ .category-bar-values b{font-size:14px;min-width:52px}
+ .category-bar-track{height:12px}
+ .category-bars-total{font-size:13px}
+ .category-bars-total strong{font-size:17px}
+}
