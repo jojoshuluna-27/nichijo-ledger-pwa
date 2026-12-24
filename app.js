@@ -132,8 +132,6 @@ function renderOverview(){
   $('savedAmount').textContent=`${money(goalSaved)}`;$('goalAmount').textContent=`${money(goal)}`;$('goalPercent').textContent=`${Math.max(0,pct).toFixed(1).replace(/\.0$/,'')}% 已達成`;$('goalRemaining').textContent=goalSaved>=goal?`已超過目標 ${signedMoney(goalSaved-goal)}`:`距離目標還有 ${money(Math.max(0,goal-goalSaved))}`;
   $('goalProgressFill').style.width=`${Math.min(100,shownPct)}%`;$('goalProgress').setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,pct))));
   renderBarChart($('sixMonthChart'),ym,'income-expense');renderSavingsChart($('savingsChart'),ym);
-  $('incomePieMonth').textContent=monthLabel(ym);$('expensePieMonth').textContent=monthLabel(ym);
-  renderCategoryBars($('incomePie'),recordsForMonth(ym).filter(r=>r.type==='income'),'收入');renderCategoryBars($('expensePie'),recordsForMonth(ym).filter(r=>r.type==='expense'),'支出');
 }
 function svgText(x,y,text,attrs=''){return `<text x="${x}" y="${y}" ${attrs}>${escapeHTML(text)}</text>`;}
 function renderBarChart(container,endMonth,mode){
@@ -585,6 +583,49 @@ function csvCell(v){const s=String(v??'');return /[",\n\r]/.test(s)?`"${s.replac
 function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function exportCSV(){const headers=['date','type','item','category','amount'];const lines=[headers.join(','),...state.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>headers.map(h=>csvCell(r[h])).join(','))];download(`日常帳_紀錄_${todayISO()}.csv`,'\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');showToast('CSV 已匯出。');}
 function exportJSON(){download(`日常帳_備份_${todayISO()}.json`,JSON.stringify({app:'日常帳',version:2,exportedAt:new Date().toISOString(),goal:state.goal,categories:state.categories,records:state.records},null,2),'application/json');showToast('備份檔已匯出。');}
+
+function openReportModal(){
+  const dates=state.records.map(r=>r.date).sort();
+  $('reportStartDate').value=dates[0]||(currentMonth()+'-01');
+  $('reportEndDate').value=todayISO();
+  $('reportModal').hidden=false;
+}
+function reportCategoryTable(records,type){
+  const group=new Map();
+  records.filter(r=>r.type===type).forEach(r=>group.set(r.category,(group.get(r.category)||0)+Number(r.amount)));
+  const rows=[...group.entries()].sort((a,b)=>b[1]-a[1]);
+  const total=rows.reduce((sum,row)=>sum+row[1],0);
+  if(!rows.length)return '<tr><td colspan="3" class="empty-cell">此區間沒有相關紀錄</td></tr>';
+  return rows.map(row=>'<tr><td>'+escapeHTML(row[0])+'</td><td class="number">$ '+money(row[1])+'</td><td class="number">'+(total?(row[1]/total*100).toFixed(1):'0.0')+'%</td></tr>').join('');
+}
+function exportReport(event){
+  event.preventDefault();
+  const start=$('reportStartDate').value,end=$('reportEndDate').value;
+  if(!start||!end){showToast('請選擇開始與結束日期。');return;}
+  if(start>end){showToast('開始日期不能晚於結束日期。');return;}
+  const rows=state.records.filter(r=>r.date>=start&&r.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
+  const t=totals(rows),balance=t.income-t.expense;
+  const incomeCount=rows.filter(r=>r.type==='income').length,expenseCount=rows.length-incomeCount;
+  const detailRows=rows.length?rows.map(r=>'<tr><td>'+escapeHTML(r.date)+'</td><td class="'+r.type+'">'+(r.type==='income'?'收入':'支出')+'</td><td>'+escapeHTML(r.item)+'</td><td>'+escapeHTML(r.category)+'</td><td class="number '+r.type+'">'+(r.type==='income'?'+':'−')+'$ '+money(r.amount)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty-cell">此日期區間沒有收支紀錄</td></tr>';
+  const rangeLabel=start+' 至 '+end;
+  const reportTitle='日常帳_收支報表_'+start+'_至_'+end;
+  const reportHTML=[
+'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+reportTitle+'</title>',
+'<style>*{box-sizing:border-box}body{margin:0;padding:28px;color:#263b30;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:12px;line-height:1.6}.sheet{max-width:980px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;border-bottom:2px solid #476b50;padding-bottom:15px;margin-bottom:18px}h1{font-size:25px;margin:0 0 5px;letter-spacing:1px}.sub{color:#607764;font-size:12px}.generated{color:#728374;text-align:right;font-size:10px}.actions{display:flex;justify-content:flex-end;margin-bottom:14px}.print-btn{border:0;border-radius:7px;padding:9px 15px;background:#466b50;color:#fff;font-size:12px;cursor:pointer}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 22px}.metric{border:1px solid #d8e3d5;border-radius:8px;padding:12px;background:#f7faf5}.metric span{display:block;color:#637968;font-size:10px}.metric strong{display:block;font-size:19px;margin-top:3px;font-variant-numeric:tabular-nums}.metric.income strong{color:#527b59}.metric.expense strong{color:#a76550}.metric.balance strong{color:#466b50}h2{font-size:15px;margin:20px 0 8px;padding-left:9px;border-left:3px solid #8eaa8e}.category-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.category-box{break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:11px}th,td{padding:7px 8px;border-bottom:1px solid #e4ebe1;text-align:left}th{background:#edf3e9;color:#405b46;font-weight:700}td.number,th.number{text-align:right;font-variant-numeric:tabular-nums}.income{color:#527b59}.expense{color:#a76550}.empty-cell{text-align:center;color:#8a9a8b;padding:16px}.details th:nth-child(1){width:15%}.details th:nth-child(2){width:9%}.details th:nth-child(3){width:34%}.details th:nth-child(4){width:22%}.details th:nth-child(5){width:20%}.footer{margin-top:22px;padding-top:10px;border-top:1px solid #d8e3d5;color:#778879;font-size:9px;display:flex;justify-content:space-between;gap:12px}@page{size:A4;margin:13mm}@media print{body{padding:0}.sheet{max-width:none}.actions{display:none}thead{display:table-header-group}tr,.metric,.category-box{break-inside:avoid}}@media(max-width:620px){body{padding:16px}.top{display:block}.generated{text-align:left;margin-top:8px}.summary{grid-template-columns:1fr 1fr}.category-grid{grid-template-columns:1fr}}</style></head><body><main class="sheet">',
+'<div class="actions"><button class="print-btn" id="printReport">列印／儲存 PDF</button></div>',
+'<header class="top"><div><h1>日常帳｜收支報表</h1><div class="sub">報表區間：'+rangeLabel+'</div></div><div class="generated">產生日期：'+todayISO()+'<br>共 '+rows.length+' 筆紀錄（收入 '+incomeCount+' 筆／支出 '+expenseCount+' 筆）</div></header>',
+'<section class="summary"><div class="metric income"><span>區間總收入</span><strong>$ '+money(t.income)+'</strong></div><div class="metric expense"><span>區間總支出</span><strong>$ '+money(t.expense)+'</strong></div><div class="metric balance"><span>區間結餘</span><strong>'+(balance<0?'-':'')+'$ '+money(Math.abs(balance))+'</strong></div><div class="metric"><span>紀錄筆數</span><strong>'+rows.length+'</strong></div></section>',
+'<h2>收支分類統計</h2><section class="category-grid"><div class="category-box"><h3 class="income">收入分類</h3><table><thead><tr><th>類別</th><th class="number">金額</th><th class="number">占比</th></tr></thead><tbody>'+reportCategoryTable(rows,'income')+'</tbody></table></div><div class="category-box"><h3 class="expense">支出分類</h3><table><thead><tr><th>類別</th><th class="number">金額</th><th class="number">占比</th></tr></thead><tbody>'+reportCategoryTable(rows,'expense')+'</tbody></table></div></section>',
+'<h2>收支明細</h2><table class="details"><thead><tr><th>日期</th><th>類型</th><th>項目</th><th>類別</th><th class="number">金額</th></tr></thead><tbody>'+detailRows+'</tbody></table>',
+'<footer class="footer"><span>日常帳・本機資料報表</span><span>本報表依所選日期區間產生</span></footer></main><script>document.getElementById("printReport").addEventListener("click",()=>window.print());</script></body></html>'
+  ].join('');
+  const reportWindow=window.open('','_blank');
+  if(!reportWindow){showToast('瀏覽器封鎖了報表視窗，請允許此網站開啟彈出式視窗後再試。');return;}
+  reportWindow.document.open();reportWindow.document.write(reportHTML);reportWindow.document.close();
+  closeModal('reportModal');
+  showToast('報表已開啟，可在列印視窗選擇「儲存為 PDF」。');
+  setTimeout(()=>{try{reportWindow.focus();reportWindow.print();}catch(error){}},500);
+}
 function parseCSV(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"'){quoted=false;}else field+=c;}else if(c==='"'){quoted=true;}else if(c===','){row.push(field);field='';}else if(c==='\n'){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field='';}else field+=c;}if(field.length||row.length){row.push(field.replace(/\r$/,''));rows.push(row);}return rows;}
 function importCSV(text){const rows=parseCSV(text.replace(/^\ufeff/,''));if(rows.length<2)throw new Error('CSV 檔案沒有可匯入的紀錄。');const headers=rows.shift().map(x=>x.trim().toLowerCase());const idx=Object.fromEntries(['date','type','item','category','amount'].map(k=>[k,headers.indexOf(k)]));if(Object.values(idx).some(i=>i<0))throw new Error('CSV 欄位需包含 date、type、item、category、amount。');const fresh=[];rows.forEach(cols=>{const typeRaw=cols[idx.type]?.trim().toLowerCase();const r={id:`r_${Date.now()}_${Math.random().toString(36).slice(2,9)}`,date:cols[idx.date]?.trim(),type:typeRaw==='收入'?'income':typeRaw==='支出'?'expense':typeRaw,item:cols[idx.item]?.trim(),category:cols[idx.category]?.trim(),amount:Number(cols[idx.amount]),createdAt:Date.now()};if(validRecord(r))fresh.push(r);});if(!fresh.length)throw new Error('找不到格式正確的紀錄，請確認日期與收支類型（income／expense）。');state.records.push(...fresh);fresh.forEach(record=>ensureCategoryExists(record.type,record.category));return fresh.length;}
 function importJSON(text){const data=JSON.parse(text);if(!data||!Array.isArray(data.records))throw new Error('JSON 備份格式不正確。');const valid=data.records.filter(validRecord).map(r=>({...r,id:r.id||`r_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,createdAt:Number(r.createdAt)||Date.now()}));if(!valid.length&&data.records.length)throw new Error('備份中沒有可還原的有效紀錄。');if(!confirm(`即將以備份內容取代目前帳本（${valid.length} 筆紀錄），並套用備份中的存款目標。是否繼續？`))return null;state={goal:Number(data.goal)>0?Number(data.goal):DEFAULT_GOAL,records:valid,categories:normaliseCategories(data.categories,valid)};return valid.length;}
@@ -613,7 +654,7 @@ function bindEvents(){
   ['keywordFilter','typeFilter','categoryFilter','startDateFilter','endDateFilter'].forEach(id=>$(id).addEventListener(id==='keywordFilter'?'input':'change',renderRecords));
   $('resetFiltersBtn').addEventListener('click',()=>{['keywordFilter','startDateFilter','endDateFilter'].forEach(id=>$(id).value='');$('typeFilter').value='all';$('categoryFilter').value='all';renderRecords();});
   $('recordsList').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]');const del=e.target.closest('[data-delete]');if(edit){const r=state.records.find(x=>x.id===edit.dataset.edit);if(r)openTransaction(r);}if(del)deleteRecord(del.dataset.delete);});
-  $('exportBtn').addEventListener('click',exportCSV);$('backupBtn').addEventListener('click',exportJSON);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',e=>{if(e.target.files[0])handleImport(e.target.files[0]);});
+  $('reportExportBtn').addEventListener('click',openReportModal);$('reportForm').addEventListener('submit',exportReport);$('exportBtn').addEventListener('click',exportCSV);$('backupBtn').addEventListener('click',exportJSON);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',e=>{if(e.target.files[0])handleImport(e.target.files[0]);});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(m=>m.hidden=true);});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false;});
   $('installBtn').addEventListener('click',async()=>{if(!installPrompt){showToast('可使用瀏覽器選單中的「安裝應用程式」或「加入主畫面」。');return;}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;});
@@ -630,7 +671,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=17',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=20',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
