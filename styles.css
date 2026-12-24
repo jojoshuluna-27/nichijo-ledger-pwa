@@ -261,3 +261,26 @@ body{color:#263B30}
   .eyebrow,.field>span,.pie-month,.chart-key{color:#526B57}
   .summary-card small,.record-description small,.analysis-kpi small{color:#526B57}
 }
+
+
+/* Voice bookkeeping controls and reviewed transcription */
+.quick-entry-tools{display:flex;align-items:center;gap:17px;flex-shrink:0}
+.voice-entry-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border:1px solid #9DB79A;border-radius:10px;background:#EAF2E7;color:#2F5A39;font:700 14px var(--sans);cursor:pointer;white-space:nowrap;transition:background .18s,border-color .18s}
+.voice-entry-button span{font-size:19px}
+.voice-entry-button:hover{background:#DCEADB;border-color:#64866B}
+.voice-entry-button.is-listening{background:#F8EAE3;border-color:#B77A5E;color:#8B5843}
+.voice-status{margin:12px 0 0;color:#526B57;font-size:12px;line-height:1.65}
+.voice-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin-top:15px;padding:14px;border:1px dashed #AFC5AD;border-radius:10px;background:#F5F8F1}
+.voice-result[hidden]{display:none}
+.voice-result .field textarea{width:100%;min-height:64px;resize:vertical;border:1px solid #C8D8C5;border-radius:8px;padding:10px 12px;background:#FBFDF8;color:#263B30;font:14px/1.6 var(--sans)}
+.voice-result .field textarea:focus{outline:none;border-color:#64866B;box-shadow:0 0 0 3px rgba(100,134,107,.15)}
+.voice-result .button{min-height:42px}
+@media(max-width:760px){
+ .quick-entry-heading{align-items:flex-start}
+ .quick-entry-tools{gap:8px;flex-direction:column-reverse;align-items:center}
+ .quick-entry-flower{font-size:28px;line-height:1}
+ .voice-entry-button{min-height:44px;padding:9px 12px;font-size:13px}
+ .voice-result{grid-template-columns:1fr}
+ .voice-result .button{width:100%}
+ .voice-status{font-size:11px}
+}
