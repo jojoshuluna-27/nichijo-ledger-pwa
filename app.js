@@ -44,6 +44,10 @@ let state = loadState();
 let installPrompt = null;
 let quickRecordType = 'expense';
 let toastTimer = null;
+let voiceRecognition = null;
+let voiceIsListening = false;
+let voiceRecognitionError = '';
+let voiceDraftActive = false;
 
 function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function currentMonth(){ return todayISO().slice(0,7); }
@@ -225,6 +229,180 @@ function handleQuickCategorySelection(){
     custom.hidden=true;custom.required=false;custom.value='';$('quickCategory').value=selected;
   }
 }
+
+function chineseAmountToNumber(value){
+  const digits={'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  const parts=String(value).replace(/億/g,'萬萬').split(/[點点]/);
+  const whole=parts[0];
+  let total=0,section=0,number=0;
+  for(const ch of whole){
+    if(Object.prototype.hasOwnProperty.call(digits,ch)){number=digits[ch];}
+    else if(ch==='十'||ch==='百'||ch==='千'){
+      const unit=ch==='十'?10:ch==='百'?100:1000;
+      section+=(number||1)*unit;number=0;
+    }else if(ch==='萬'){
+      section+=number;total+=(section||1)*10000;section=0;number=0;
+    }
+  }
+  let result=total+section+number;
+  if(parts.length>1){
+    const decimal=parts[1].split('').map(ch=>digits[ch]).filter(n=>n!==undefined).join('');
+    if(decimal)result+=Number('0.'+decimal);
+  }
+  return result;
+}
+function formatLocalDate(date){
+  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+function parseVoiceDate(text){
+  const now=new Date();
+  const relative=[['大前天',-3],['前天',-2],['昨天',-1],['明天',1],['後天',2],['今天',0]];
+  for(const [word,offset] of relative){
+    if(text.includes(word)){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);return formatLocalDate(d);}
+  }
+  let m=text.match(/(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?/);
+  if(m)return formatLocalDate(new Date(Number(m[1]),Number(m[2])-1,Number(m[3])));
+  m=text.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);
+  if(m)return formatLocalDate(new Date(Number(m[1]),Number(m[2])-1,Number(m[3])));
+  m=text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+  if(m)return formatLocalDate(new Date(now.getFullYear(),Number(m[1])-1,Number(m[2])));
+  return todayISO();
+}
+function extractVoiceAmount(text){
+  const withoutDates=String(text)
+    .replace(/20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日?/g,' ')
+    .replace(/20\d{2}[-/]\d{1,2}[-/]\d{1,2}/g,' ')
+    .replace(/\d{1,2}\s*月\s*\d{1,2}\s*日/g,' ');
+  const numeric='\\d[\\d,]*(?:\\.\\d+)?';
+  const chinese='[零〇一二兩三四五六七八九十百千萬億]+(?:[點点][零〇一二三四五六七八九]+)?';
+  let match=withoutDates.match(new RegExp('('+numeric+'|'+chinese+')\\s*(元|圓|塊錢|塊)'));
+  if(!match)match=withoutDates.match(new RegExp('(?:花了|花費|支付|付了|收到|領到|賺了|收入|支出)\\s*('+numeric+'|'+chinese+')(?=\\s|$|[，。！？])'));
+  if(!match)return {amount:null,raw:''};
+  const raw=match[0];
+  const token=match[1];
+  const amount=/^[\\d,]/.test(token)?Number(token.replace(/,/g,'')):chineseAmountToNumber(token);
+  return {amount:Number.isFinite(amount)&&amount>0?amount:null,raw};
+}
+function detectVoiceCategory(text,type){
+  const source=String(text);
+  const aliases=type==='income'?[
+    ['薪水',['薪水','薪資','月薪','薪資收入']],
+    ['獎金',['獎金','年終']],
+    ['投資收入',['投資收入','股息','利息']],
+    ['兼職收入',['兼職','打工收入']],
+    ['退款',['退款','退費']]
+  ]:[
+    ['餐飲費',['餐飲費','餐飲','早餐','午餐','晚餐','宵夜','吃飯','便當','咖啡','飲料','外送']],
+    ['買菜費',['買菜費','買菜','菜市場','食材','採買']],
+    ['家庭用品',['家庭用品','家用品','清潔用品','衛生紙','洗衣精']],
+    ['文具與畫具',['文具與畫具','文具','畫具','畫紙','顏料']],
+    ['交通費',['交通費','交通','捷運','公車','計程車','火車','加油','停車']],
+    ['門票',['門票','票券','入場券']]
+  ];
+  for(const [category,words] of aliases){if(words.some(word=>source.includes(word)))return category;}
+  const custom=state.records.filter(r=>r.type===type).map(r=>r.category);
+  const known=[...new Set([...CATEGORIES[type],...custom])];
+  return known.find(category=>source.includes(category))||'';
+}
+function parseVoiceEntry(text){
+  const source=String(text).trim();
+  const incomeWords=['收入','進帳','入帳','收到','領到','薪水','薪資','獎金','退款','退費','賺了'];
+  const expenseWords=['支出','花了','花費','買了','購買','付了','支付','刷卡','消費'];
+  const hasIncome=incomeWords.some(word=>source.includes(word));
+  const hasExpense=expenseWords.some(word=>source.includes(word));
+  const type=hasIncome&&!hasExpense?'income':hasExpense?'expense':quickRecordType;
+  const amountInfo=extractVoiceAmount(source);
+  const category=detectVoiceCategory(source,type);
+  let item=source
+    .replace(/20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日?/g,' ')
+    .replace(/20\d{2}[-/]\d{1,2}[-/]\d{1,2}/g,' ')
+    .replace(/\d{1,2}\s*月\s*\d{1,2}\s*日/g,' ');
+  if(amountInfo.raw)item=item.replace(amountInfo.raw,' ');
+  item=item.replace(/大前天|前天|昨天|後天|明天|今天|剛剛|早上|上午|中午|下午|晚上|今晚|我|幫我|請|麻煩|新增|記一筆|記帳|記錄|一筆|收入|支出|進帳|入帳|花了|花費|買了|購買|付了|支付|刷卡|消費|收到|領到|賺了|總共|共|新台幣|新臺幣|台幣|元|圓|塊錢|塊/g,' ');
+  item=item.replace(/[，,。！？!?、：:；;]+/g,' ').replace(/\s+/g,' ').trim();
+  if(!item)item=category||'';
+  return {type,date:parseVoiceDate(source),amount:amountInfo.amount,item:item.slice(0,80),category};
+}
+function applyVoiceTranscript(){
+  const transcript=$('voiceTranscript').value.trim();
+  if(!transcript){$('voiceStatus').textContent='請先說一筆記帳內容，或在辨識文字欄輸入內容。';return;}
+  const parsed=parseVoiceEntry(transcript);
+  setQuickRecordType(parsed.type);
+  $('quickDate').value=parsed.date;
+  $('quickAmount').value=parsed.amount===null?'':String(parsed.amount);
+  $('quickItem').value=parsed.item;
+  updateQuickCategoryOptions(parsed.category);
+  voiceDraftActive=true;
+  $('quickSaveBtn').textContent='✓ 確認內容並儲存';
+  $('voiceStatus').textContent='已先填入表單，請逐項檢查日期、收支類型、項目、類別與金額；確認無誤後再按「確認內容並儲存」。';
+  $('quickAmount').focus();
+}
+function setVoiceListening(listening){
+  voiceIsListening=listening;
+  $('voiceEntryBtn').classList.toggle('is-listening',listening);
+  $('voiceEntryBtn').innerHTML=listening?'<span aria-hidden="true">■</span> 停止辨識':'<span aria-hidden="true">🎙️</span> 語音記帳';
+}
+function startVoiceEntry(){
+  if(voiceIsListening&&voiceRecognition){voiceRecognition.stop();return;}
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){
+    $('voiceStatus').textContent='這個瀏覽器目前沒有語音辨識功能。請用 iPhone Safari 開啟日常帳，或點項目欄位使用 iPhone 鍵盤上的麥克風聽寫。';
+    return;
+  }
+  try{
+    const recognition=new Recognition();
+    voiceRecognition=recognition;
+    voiceRecognitionError='';
+    $('voiceTranscript').value='';
+    $('voiceResultPanel').hidden=false;
+    recognition.lang='zh-TW';
+    recognition.continuous=false;
+    recognition.interimResults=true;
+    recognition.maxAlternatives=1;
+    recognition.onstart=()=>{
+      setVoiceListening(true);
+      $('voiceStatus').textContent='正在聆聽，請說出例如「今天午餐花了兩百元」；說完後會先填入表單。';
+    };
+    recognition.onresult=event=>{
+      let transcript='';
+      for(let i=0;i<event.results.length;i++){
+        if(event.results[i]&&event.results[i][0])transcript+=event.results[i][0].transcript;
+      }
+      $('voiceTranscript').value=transcript.trim();
+    };
+    recognition.onerror=event=>{
+      voiceRecognitionError=event.error||'unknown';
+      const messages={
+        'not-allowed':'尚未允許麥克風或語音辨識。請在 iPhone Safari 網站設定中允許麥克風，再重新操作。',
+        'service-not-allowed':'Safari 語音辨識服務目前無法使用。請確認 Siri／聽寫功能與網路連線，或改用鍵盤麥克風聽寫。',
+        'audio-capture':'找不到可用的麥克風，請檢查 iPhone 麥克風權限。',
+        'no-speech':'沒有聽到聲音，請再按一次語音記帳並靠近麥克風。',
+        'network':'語音辨識需要網路服務，請確認網路連線後再試。',
+        'language-not-supported':'目前語音服務不支援繁體中文辨識，請改用鍵盤麥克風聽寫。'
+      };
+      $('voiceStatus').textContent=messages[voiceRecognitionError]||'語音辨識沒有成功，請再試一次，或使用鍵盤麥克風聽寫。';
+    };
+    recognition.onend=()=>{
+      setVoiceListening(false);
+      if(voiceRecognitionError)return;
+      const transcript=$('voiceTranscript').value.trim();
+      if(transcript)applyVoiceTranscript();
+      else $('voiceStatus').textContent='沒有辨識到文字，請再試一次。';
+    };
+    recognition.start();
+  }catch(error){
+    setVoiceListening(false);
+    $('voiceStatus').textContent='無法啟動語音辨識。請確認 Safari 麥克風權限，或使用鍵盤麥克風聽寫。';
+  }
+}
+function resetVoiceEntry(){
+  voiceDraftActive=false;
+  $('voiceResultPanel').hidden=true;
+  $('voiceTranscript').value='';
+  $('quickSaveBtn').textContent='＋ 儲存這筆紀錄';
+  $('voiceStatus').textContent='按「語音記帳」後說出日期、項目與金額。辨識結果只會先填入表單，不會自動儲存。';
+}
+
 function saveQuickTransaction(event){
   event.preventDefault();
   const category=$('quickCategorySelect').value==='__custom__'
@@ -240,13 +418,15 @@ function saveQuickTransaction(event){
     createdAt:Date.now()
   };
   if(!validRecord(record)){showToast('請確認日期、項目、類別與金額。');return;}
+  const wasVoiceDraft=voiceDraftActive;
   state.records.push(record);
   saveState();
   $('quickEntryForm').reset();
   $('quickDate').value=todayISO();
   updateQuickCategoryOptions();
+  resetVoiceEntry();
   refreshAll();
-  showToast(quickRecordType==='income'?'收入已記錄！':'支出已記錄！');
+  showToast(wasVoiceDraft?'已確認並儲存在這台裝置！':(quickRecordType==='income'?'收入已記錄！':'支出已記錄！'));
 }
 function closeModal(id){$(id).hidden=true;}
 function saveTransaction(e){e.preventDefault();const id=$('recordId').value;const item={id:id||`r_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,date:$('recordDate').value,type:$('recordType').value,item:$('recordItem').value.trim(),category:$('recordCategory').value.trim(),amount:Number($('recordAmount').value),createdAt:Date.now()};if(!validRecord(item)){showToast('請確認日期、項目、類別與金額是否填寫正確。');return;}if(id){const i=state.records.findIndex(r=>r.id===id);if(i>=0)state.records[i]=item;}else state.records.push(item);saveState();closeModal('transactionModal');refreshAll();showToast(id?'紀錄已更新。':'已新增一筆紀錄。');}
@@ -265,6 +445,8 @@ async function handleImport(file){try{const text=await file.text();let count;if(
 function bindEvents(){
   document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
   $('quickEntryForm').addEventListener('submit',saveQuickTransaction);
+  $('voiceEntryBtn').addEventListener('click',startVoiceEntry);
+  $('applyVoiceText').addEventListener('click',applyVoiceTranscript);
   document.querySelectorAll('[data-quick-type]').forEach(b=>b.addEventListener('click',()=>setQuickRecordType(b.dataset.quickType)));
   $('quickCategorySelect').addEventListener('change',handleQuickCategorySelection);
   $('quickCategoryCustom').addEventListener('input',e=>$('quickCategory').value=e.target.value.trim());
@@ -296,7 +478,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=13',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=14',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
