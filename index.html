@@ -7,7 +7,7 @@
   <meta name="description" content="日常帳｜日式手帳風格的個人記帳工具，資料僅儲存在本機裝置。">
   <title>日常帳｜把每一筆，慢慢變成喜歡的生活</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=16">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -60,6 +60,7 @@
               <p>可以手動填寫，也可以說出一筆收支；辨識後先填入，確認後才儲存。</p>
             </div>
             <div class="quick-entry-tools">
+              <button type="button" class="category-manage-button" id="manageCategoriesBtn"><span aria-hidden="true">🏷️</span> 管理類別</button>
               <button type="button" class="voice-entry-button" id="voiceEntryBtn"><span aria-hidden="true">🎙️</span> 語音記帳</button>
               <span class="quick-entry-flower" aria-hidden="true">✿</span>
             </div>
@@ -222,6 +223,26 @@
     </section>
   </div>
 
+  <div class="modal-backdrop" id="categoryModal" hidden>
+    <section class="modal-card category-modal" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+      <div class="modal-heading">
+        <div><span class="eyebrow">YOUR LABELS</span><h2 id="categoryModalTitle">類別標籤管理</h2><p class="category-modal-subtitle">自行新增、修改或刪除收入與支出類別。</p></div>
+        <button class="icon-button" data-close="categoryModal" aria-label="關閉">×</button>
+      </div>
+      <div class="category-type-switch" id="categoryTypeSwitch" role="group" aria-label="選擇類別類型">
+        <button type="button" class="category-type-button is-active" data-category-type="expense" aria-pressed="true">🧾 支出類別</button>
+        <button type="button" class="category-type-button" data-category-type="income" aria-pressed="false">💰 收入類別</button>
+      </div>
+      <form id="categoryForm" class="category-form">
+        <label class="field"><span>類別名稱</span><input type="text" id="categoryName" maxlength="30" placeholder="例如：寵物用品、課程收入" required></label>
+        <button type="submit" class="button button-primary" id="categorySubmitBtn">新增類別</button>
+        <button type="button" class="button button-quiet" id="cancelCategoryEdit" hidden>取消修改</button>
+      </form>
+      <p class="category-helper">修改名稱會同步更新過去紀錄。刪除標籤只會移除未來可選項目，既有帳務不會被刪除。</p>
+      <div id="categoryList" class="category-list"></div>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="goalModal" hidden>
     <section class="modal-card small-modal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
       <div class="modal-heading"><div><span class="eyebrow">YOUR LITTLE DREAM</span><h2 id="goalModalTitle">設定存款目標</h2></div><button class="icon-button" data-close="goalModal" aria-label="關閉">×</button></div>
@@ -231,6 +252,6 @@
 
   <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
