@@ -351,3 +351,14 @@ body{color:#263B30}
  .category-bars-total{font-size:13px}
  .category-bars-total strong{font-size:17px}
 }
+
+/* Date-range report export */
+.report-modal{width:min(100%,500px)}
+.report-modal-copy{margin:-7px 0 17px;color:#526B57;font-size:12px;line-height:1.7}
+.report-range-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.report-range-grid .field input{min-height:46px;font-size:14px}
+@media(max-width:760px){
+ .report-modal{width:100%}
+ .report-range-grid{grid-template-columns:1fr 1fr;gap:9px}
+ .report-range-grid .field input{font-size:13px;padding:10px 8px}
+}
