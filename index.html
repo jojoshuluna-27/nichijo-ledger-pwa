@@ -7,7 +7,7 @@
   <meta name="description" content="日常帳｜日式手帳風格的個人記帳工具，資料僅儲存在本機裝置。">
   <title>日常帳｜把每一筆，慢慢變成喜歡的生活</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=13">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -57,9 +57,12 @@
             <div>
               <span class="eyebrow">QUICK ENTRY</span>
               <h3>現在就記一筆</h3>
-              <p>選擇收入或支出，填好金額就能儲存。</p>
+              <p>可以手動填寫，也可以說出一筆收支；辨識後先填入，確認後才儲存。</p>
             </div>
-            <span class="quick-entry-flower" aria-hidden="true">✿</span>
+            <div class="quick-entry-tools">
+              <button type="button" class="voice-entry-button" id="voiceEntryBtn"><span aria-hidden="true">🎙️</span> 語音記帳</button>
+              <span class="quick-entry-flower" aria-hidden="true">✿</span>
+            </div>
           </div>
           <form id="quickEntryForm">
             <div class="quick-type-switch" role="group" aria-label="選擇收入或支出">
@@ -80,9 +83,14 @@
                 <input type="hidden" id="quickCategory">
               </label>
             </div>
+            <div class="voice-result" id="voiceResultPanel" hidden>
+              <label class="field"><span>語音辨識文字（可修改後重新套用）</span><textarea id="voiceTranscript" rows="2" maxlength="200" placeholder="辨識完成後，文字會出現在這裡。"></textarea></label>
+              <button type="button" class="button button-outline" id="applyVoiceText">重新填入欄位</button>
+            </div>
+            <p class="voice-status" id="voiceStatus" role="status" aria-live="polite">按「語音記帳」後說出日期、項目與金額。辨識結果只會先填入表單，不會自動儲存。</p>
             <div class="quick-entry-footer">
               <span>✦ 記錄會立即更新總覽與圖表</span>
-              <button type="submit" class="button button-primary quick-save-button"><span aria-hidden="true">＋</span> 儲存這筆紀錄</button>
+              <button type="submit" class="button button-primary quick-save-button" id="quickSaveBtn"><span aria-hidden="true">＋</span> 儲存這筆紀錄</button>
             </div>
           </form>
         </article>
@@ -223,6 +231,6 @@
 
   <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
