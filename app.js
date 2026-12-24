@@ -1,9 +1,10 @@
 'use strict';
 const STORAGE_KEY = 'nichijo-ledger-v1';
 const DEFAULT_GOAL = 100000;
+const SAVINGS_CATEGORY = '為存款';
 const CATEGORIES = {
   income: ['薪水','薪資收入','獎金','投資收入','兼職收入','退款','其他收入'],
-  expense: ['餐飲費','買菜費','家庭用品','文具與畫具','交通費','門票','餐飲','交通','居住','日用品','購物','娛樂','醫療','教育','旅遊','帳單','其他支出']
+  expense: ['餐飲費','買菜費','家庭用品','文具與畫具','交通費','門票','餐飲','交通','居住','日用品','購物','娛樂','醫療','教育','旅遊','帳單','其他支出','為存款']
 };
 const DAILY_VERSES = [
   {text:'耶和華是我的牧者，我必不致缺乏。',ref:'詩篇 23:1'},
@@ -63,6 +64,7 @@ function normaliseCategories(savedCategories,records=[]){
     const base=hasSaved?savedCategories[type]:CATEGORIES[type];
     const cleaned=base.map(value=>String(value||'').trim()).filter(Boolean);
     result[type]=[...new Set(cleaned)];
+    if(type==='expense'&&!result[type].includes(SAVINGS_CATEGORY))result[type].push(SAVINGS_CATEGORY);
     if(!hasSaved){
       records.filter(record=>record.type===type).forEach(record=>{
         const category=String(record.category||'').trim();
@@ -98,6 +100,7 @@ function aggregateByMonth(ym){
 function monthWindow(endMonth,count=6){const [y,m]=endMonth.split('-').map(Number);const end=new Date(y,m-1,1);const out=[];for(let i=count-1;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1);out.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);}return out;}
 function monthlyStats(ym){const t=totals(recordsForMonth(ym));return {...t,balance:t.income-t.expense};}
 function cumulativeSavings(ym){return aggregateByMonth(ym).reduce((sum,m)=>sum+m.balance,0);}
+function goalSavings(ym){return state.records.filter(r=>r.date.slice(0,7)<=ym&&r.type==='expense'&&r.category===SAVINGS_CATEGORY).reduce((sum,r)=>sum+Number(r.amount),0);}
 function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function setMonthInputs(){const m=currentMonth();$('overviewMonth').value=m;$('analysisMonth').value=m;}
@@ -123,10 +126,10 @@ function setView(view){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderOverview(){
-  const ym=$('overviewMonth').value||currentMonth(); const t=monthlyStats(ym); const saved=cumulativeSavings(ym); const goal=state.goal||DEFAULT_GOAL; const pct=saved/goal*100; const shownPct=Math.max(0,pct);
+  const ym=$('overviewMonth').value||currentMonth(); const t=monthlyStats(ym); const goalSaved=goalSavings(ym); const goal=state.goal||DEFAULT_GOAL; const pct=goalSaved/goal*100; const shownPct=Math.max(0,pct);
   $('monthIncome').textContent=`$${money(t.income)}`;$('monthExpense').textContent=`$${money(t.expense)}`;$('monthBalance').textContent=signedMoney(t.balance);
   $('monthBalance').style.color=t.balance<0?'#b77e6b':'#49392f';$('balanceCaption').textContent=t.balance<0?'這個月支出比收入多一些':'收入扣除支出後的餘額';
-  $('savedAmount').textContent=signedMoney(saved);$('goalAmount').textContent=`$${money(goal)}`;$('goalPercent').textContent=`${Math.max(0,pct).toFixed(1).replace(/\.0$/,'')}% 已達成`;$('goalRemaining').textContent=saved>=goal?`已超過目標 ${signedMoney(saved-goal)}`:`距離目標還有 $${money(Math.max(0,goal-saved))}`;
+  $('savedAmount').textContent=`${money(goalSaved)}`;$('goalAmount').textContent=`${money(goal)}`;$('goalPercent').textContent=`${Math.max(0,pct).toFixed(1).replace(/\.0$/,'')}% 已達成`;$('goalRemaining').textContent=goalSaved>=goal?`已超過目標 ${signedMoney(goalSaved-goal)}`:`距離目標還有 ${money(Math.max(0,goal-goalSaved))}`;
   $('goalProgressFill').style.width=`${Math.min(100,shownPct)}%`;$('goalProgress').setAttribute('aria-valuenow',String(Math.min(100,Math.max(0,pct))));
   renderBarChart($('sixMonthChart'),ym,'income-expense');renderSavingsChart($('savingsChart'),ym);
   $('incomePieMonth').textContent=monthLabel(ym);$('expensePieMonth').textContent=monthLabel(ym);
@@ -159,7 +162,7 @@ function renderPie(container,records,label){const by=new Map();records.forEach(r
   const legends=rows.map((r,i)=>`<div class="legend-row"><div class="legend-name"><i style="background:${PALETTE[i%PALETTE.length]}"></i><span title="${escapeHTML(r[0])}">${escapeHTML(r[0])}</span></div><span class="legend-value"><strong>$${money(r[1])}</strong><small>${(r[1]/total*100).toFixed(1)}%</small></span></div>`).join('');
   container.innerHTML=`<div class="donut-wrap"><svg viewBox="0 0 120 120" role="img" aria-label="${label}分類圓餅圖">${circles}<circle cx="60" cy="60" r="41" fill="#fffdf8"/></svg><div class="donut-center"><strong>$${compact(total)}</strong><small>總${label}</small></div></div><div class="pie-legend">${legends}</div>`;
 }
-function renderAnalysis(){const ym=$('analysisMonth').value||currentMonth();const t=monthlyStats(ym);const saved=cumulativeSavings(ym);const rate=saved/state.goal*100;const kpis=[['本月收入',`$${money(t.income)}`,'收入總額'],['本月支出',`$${money(t.expense)}`,'支出總額'],['本月結餘',signedMoney(t.balance),'收入 − 支出'],['累計存款',signedMoney(saved),`${Math.max(0,rate).toFixed(1)}% 目標達成`]];$('analysisKpis').innerHTML=kpis.map((k,i)=>`<div class="analysis-kpi"><span>${k[0]}</span><strong style="color:${i===1?'#b77e6b':i===3?'#71866a':'#49392f'}">${k[1]}</strong><small>${k[2]}</small></div>`).join('');renderBarChart($('analysisSixMonthChart'),ym,'income-expense');renderBalanceChart($('balanceChart'),ym);renderPie($('analysisIncomePie'),recordsForMonth(ym).filter(r=>r.type==='income'),'收入');renderPie($('analysisExpensePie'),recordsForMonth(ym).filter(r=>r.type==='expense'),'支出');}
+function renderAnalysis(){const ym=$('analysisMonth').value||currentMonth();const t=monthlyStats(ym);const goalSaved=goalSavings(ym);const rate=goalSaved/(state.goal||DEFAULT_GOAL)*100;const kpis=[['本月收入',`${money(t.income)}`,'收入總額'],['本月支出',`${money(t.expense)}`,'支出總額'],['本月結餘',signedMoney(t.balance),'收入 − 支出'],['為存款累計',`${money(goalSaved)}`,`${Math.max(0,rate).toFixed(1)}% 目標達成`]];$('analysisKpis').innerHTML=kpis.map((k,i)=>`<div class="analysis-kpi"><span>${k[0]}</span><strong style="color:${i===1?'#b77e6b':i===3?'#71866a':'#49392f'}">${k[1]}</strong><small>${k[2]}</small></div>`).join('');renderBarChart($('analysisSixMonthChart'),ym,'income-expense');renderBalanceChart($('balanceChart'),ym);renderPie($('analysisIncomePie'),recordsForMonth(ym).filter(r=>r.type==='income'),'收入');renderPie($('analysisExpensePie'),recordsForMonth(ym).filter(r=>r.type==='expense'),'支出');}
 function allCategories(){return [...new Set(state.records.map(r=>r.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));}
 function renderCategoryFilters(){const sel=$('categoryFilter');const current=sel.value||'all';sel.innerHTML='<option value="all">全部類別</option>'+allCategories().map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');if([...sel.options].some(o=>o.value===current))sel.value=current;}
 function filteredRecords(){const kw=$('keywordFilter').value.trim().toLocaleLowerCase();const type=$('typeFilter').value;const cat=$('categoryFilter').value;const from=$('startDateFilter').value;const to=$('endDateFilter').value;return state.records.filter(r=>(!kw||r.item.toLocaleLowerCase().includes(kw)||r.category.toLocaleLowerCase().includes(kw))&&(type==='all'||r.type===type)&&(cat==='all'||r.category===cat)&&(!from||r.date>=from)&&(!to||r.date<=to)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);}
@@ -256,13 +259,15 @@ function setCategoryManagerType(type){
 function renderCategoryManager(){
   const categories=state.categories[currentCategoryType]||[];
   $('categoryList').innerHTML=categories.length?categories.map(category=>{
+    const isGoalCategory=currentCategoryType==='expense'&&category===SAVINGS_CATEGORY;
     const used=state.records.filter(record=>record.type===currentCategoryType&&record.category===category).length;
+    const subtitle=isGoalCategory?'存款目標計算專用・固定類別':(used?used+' 筆歷史紀錄':'尚無使用紀錄');
+    const actions=isGoalCategory?'<span class="category-fixed-label">固定</span>':
+      '<button type="button" class="tiny-action" data-edit-category="'+escapeHTML(category)+'" aria-label="修改 '+escapeHTML(category)+'" title="修改">✎</button>'+
+      '<button type="button" class="tiny-action category-delete-action" data-delete-category="'+escapeHTML(category)+'" aria-label="刪除 '+escapeHTML(category)+'" title="刪除">×</button>';
     return '<div class="category-manage-row">'+
-      '<div class="category-manage-name"><strong>'+escapeHTML(category)+'</strong><small>'+(used?used+' 筆歷史紀錄':'尚無使用紀錄')+'</small></div>'+
-      '<div class="category-manage-actions">'+
-        '<button type="button" class="tiny-action" data-edit-category="'+escapeHTML(category)+'" aria-label="修改 '+escapeHTML(category)+'" title="修改">✎</button>'+
-        '<button type="button" class="tiny-action category-delete-action" data-delete-category="'+escapeHTML(category)+'" aria-label="刪除 '+escapeHTML(category)+'" title="刪除">×</button>'+
-      '</div></div>';
+      '<div class="category-manage-name"><strong>'+escapeHTML(category)+'</strong><small>'+subtitle+'</small></div>'+
+      '<div class="category-manage-actions">'+actions+'</div></div>';
   }).join(''):'<p class="category-empty">目前沒有類別，請先新增一個類別。</p>';
 }
 function cancelCategoryEdit(){
@@ -300,6 +305,7 @@ function handleCategoryFormSubmit(event){
 function handleCategoryListClick(event){
   const edit=event.target.closest('[data-edit-category]');
   const remove=event.target.closest('[data-delete-category]');
+  if((currentCategoryType==='expense'&&edit?.dataset.editCategory===SAVINGS_CATEGORY)||(currentCategoryType==='expense'&&remove?.dataset.deleteCategory===SAVINGS_CATEGORY)){showToast('「為存款」是存款目標計算專用類別，無法修改或刪除。');return;}
   if(edit){
     editingCategoryName=edit.dataset.editCategory;
     $('categoryName').value=editingCategoryName;
