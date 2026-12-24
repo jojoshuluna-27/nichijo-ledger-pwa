@@ -284,3 +284,9 @@ body{color:#263B30}
  .voice-result .button{width:100%}
  .voice-status{font-size:11px}
 }
+
+
+/* iPhone dictation fallback: focus the editable transcript field */
+.voice-result .field textarea{min-height:78px;font-size:16px;line-height:1.65}
+.voice-status{max-width:900px}
+.voice-entry-button:focus-visible,.voice-result .button:focus-visible{outline:3px solid #8EAC91;outline-offset:3px}
