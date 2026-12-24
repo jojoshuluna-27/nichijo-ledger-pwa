@@ -280,7 +280,7 @@ function extractVoiceAmount(text){
   if(!match)return {amount:null,raw:''};
   const raw=match[0];
   const token=match[1];
-  const amount=/^[\\d,]/.test(token)?Number(token.replace(/,/g,'')):chineseAmountToNumber(token);
+  const amount=/^[0-9,]/.test(token)?Number(token.replace(/,/g,'')):chineseAmountToNumber(token);
   return {amount:Number.isFinite(amount)&&amount>0?amount:null,raw};
 }
 function detectVoiceCategory(text,type){
@@ -307,7 +307,7 @@ function detectVoiceCategory(text,type){
 function parseVoiceEntry(text){
   const source=String(text).trim();
   const incomeWords=['收入','進帳','入帳','收到','領到','薪水','薪資','獎金','退款','退費','賺了'];
-  const expenseWords=['支出','花了','花費','買了','購買','付了','支付','刷卡','消費'];
+  const expenseWords=['支出','花了','花費','買了','買','購買','付了','支付','刷卡','消費','餐飲費','買菜費','家庭用品','文具與畫具','交通費','門票','早餐','午餐','晚餐','宵夜','吃飯','買菜','捷運','公車'];
   const hasIncome=incomeWords.some(word=>source.includes(word));
   const hasExpense=expenseWords.some(word=>source.includes(word));
   const type=hasIncome&&!hasExpense?'income':hasExpense?'expense':quickRecordType;
@@ -478,7 +478,7 @@ function registerServiceWorker(){
       window.location.reload();
     },{once:true});
   }
-  navigator.serviceWorker.register('./sw.js?v=14',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=15',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
 }
