@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages-deploy-v14"
+  group: "pages-deploy-v15"
   cancel-in-progress: true
 
 jobs:
