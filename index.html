@@ -7,7 +7,7 @@
   <meta name="description" content="日常帳｜日式手帳風格的個人記帳工具，資料僅儲存在本機裝置。">
   <title>日常帳｜把每一筆，慢慢變成喜歡的生活</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=17">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -126,14 +126,14 @@
           <div class="goal-copy">
             <span class="eyebrow">A LITTLE DREAM, A LITTLE CLOSER</span>
             <h3>我的存款目標</h3>
-            <p>把每個月的結餘，一點一滴累積起來。</p>
+            <p>記錄支出時選擇「為存款」，就會自動累計到這個目標。</p>
             <button class="text-button" id="editGoalBtn">✎ 編輯存款目標</button>
           </div>
           <div class="goal-progress-area">
             <div class="goal-numbers"><strong id="savedAmount">$0</strong><span>／ <b id="goalAmount">$100,000</b></span></div>
             <div class="progress-track" role="progressbar" aria-label="存款目標達成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalProgress"><span id="goalProgressFill"></span></div>
             <div class="goal-meta"><strong id="goalPercent">0% 已達成</strong><span id="goalRemaining">距離目標還有 $100,000</span></div>
-            <small class="goal-footnote">累計存款＝截至所選月份的每月結餘加總</small>
+            <small class="goal-footnote">達成率＝截至所選月份「為存款」支出累計 ÷ 目標金額</small>
           </div>
         </article>
 
@@ -143,7 +143,7 @@
             <div class="chart-wrap" id="sixMonthChart"><div class="empty-chart">開始記帳後，這裡會出現收支趨勢。</div></div>
           </article>
           <article class="panel savings-panel">
-            <div class="panel-heading"><div><span class="eyebrow">SAVINGS JOURNEY</span><h3>存款累積曲線</h3></div><span class="mini-leaf">⌁</span></div>
+            <div class="panel-heading"><div><span class="eyebrow">SAVINGS JOURNEY</span><h3>每月結餘累積曲線</h3></div><span class="mini-leaf">⌁</span></div>
             <div class="chart-wrap savings-chart-wrap" id="savingsChart"><div class="empty-chart">每一筆紀錄，都是前進的足跡。</div></div>
             <p class="panel-footnote">以每月結餘累計，支出高於收入的月份會扣減累積金額。</p>
           </article>
@@ -238,7 +238,7 @@
         <button type="submit" class="button button-primary" id="categorySubmitBtn">新增類別</button>
         <button type="button" class="button button-quiet" id="cancelCategoryEdit" hidden>取消修改</button>
       </form>
-      <p class="category-helper">修改名稱會同步更新過去紀錄。刪除標籤只會移除未來可選項目，既有帳務不會被刪除。</p>
+      <p class="category-helper">「為存款」是存款目標計算專用類別，固定保留無法修改或刪除。其他類別修改名稱會同步更新過去紀錄；刪除標籤不會刪除歷史帳務。</p>
       <div id="categoryList" class="category-list"></div>
     </section>
   </div>
@@ -252,6 +252,6 @@
 
   <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
