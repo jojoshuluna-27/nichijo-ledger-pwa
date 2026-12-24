@@ -7,7 +7,7 @@
   <meta name="description" content="日常帳｜日式手帳風格的個人記帳工具，資料僅儲存在本機裝置。">
   <title>日常帳｜把每一筆，慢慢變成喜歡的生活</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=19">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -114,13 +114,6 @@
           </article>
         </div>
 
-        <div class="content-grid pie-grid expense-pie-placement">
-          <article class="panel pie-panel">
-            <div class="panel-heading"><div><span class="eyebrow">EXPENSE BREAKDOWN</span><h3><span class="dot dot-expense"></span>支出分類</h3></div><span class="pie-month" id="expensePieMonth"></span></div>
-            <div id="expensePie" class="pie-content"><div class="empty-chart">本月尚無支出紀錄。</div></div>
-          </article>
-        </div>
-
         <article class="goal-card">
           <div class="goal-decoration" aria-hidden="true">✿</div>
           <div class="goal-copy">
@@ -149,20 +142,13 @@
           </article>
         </div>
 
-        <div class="content-grid pie-grid income-pie-placement">
-          <article class="panel pie-panel">
-            <div class="panel-heading"><div><span class="eyebrow">INCOME BREAKDOWN</span><h3><span class="dot dot-income"></span>收入分類</h3></div><span class="pie-month" id="incomePieMonth"></span></div>
-            <div id="incomePie" class="pie-content"><div class="empty-chart">本月尚無收入紀錄。</div></div>
-          </article>
-
-        </div>
         <div class="section-footnote"><span>✿</span> 日子是自己的，財務也可以慢慢整理得更清楚。</div>
       </section>
 
       <section class="view-section" id="recordsView">
         <div class="section-heading records-heading">
           <div><span class="eyebrow">YOUR DAILY NOTES</span><h2>收支紀錄 <span class="heading-flower">✿</span></h2><p class="section-subtitle">每一筆都好好收著，讓日常更有方向。</p></div>
-          <div class="record-actions"><button class="button button-outline" id="importBtn">↑ 匯入紀錄</button><button class="button button-outline" id="exportBtn">↓ 匯出 CSV</button><button class="button button-quiet" id="backupBtn">備份 JSON</button></div>
+          <div class="record-actions"><button class="button button-outline" id="importBtn">↑ 匯入紀錄</button><button class="button button-primary" id="reportExportBtn">▤ 匯出報表</button><button class="button button-outline" id="exportBtn">↓ 匯出 CSV</button><button class="button button-quiet" id="backupBtn">備份 JSON</button></div>
         </div>
         <article class="panel filters-panel">
           <div class="filter-title"><span>⌕</span> 找找你的紀錄</div>
@@ -250,8 +236,28 @@
     </section>
   </div>
 
+  <div class="modal-backdrop" id="reportModal" hidden>
+    <section class="modal-card report-modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+      <div class="modal-heading">
+        <div><span class="eyebrow">KEEP A COPY</span><h2 id="reportModalTitle">匯出收支報表</h2></div>
+        <button class="icon-button" data-close="reportModal" aria-label="關閉">×</button>
+      </div>
+      <p class="report-modal-copy">選擇日期區間，整理該期間的收入、支出、分類統計與每筆明細。產生後可列印或另存為 PDF。</p>
+      <form id="reportForm">
+        <div class="report-range-grid">
+          <label class="field"><span>開始日期</span><input type="date" id="reportStartDate" required></label>
+          <label class="field"><span>結束日期</span><input type="date" id="reportEndDate" required></label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-quiet" data-close="reportModal">取消</button>
+          <button type="submit" class="button button-primary">產生報表</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
   <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
